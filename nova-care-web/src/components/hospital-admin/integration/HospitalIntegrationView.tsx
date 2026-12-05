@@ -2761,6 +2761,11 @@ export function HospitalIntegrationView() {
                               </p>
                             </div>
                           </label>
+                          {selectedDoctorIds.length === 0 && (
+                            <p className="mt-2 text-[11px] text-rose-700">
+                              Chọn ít nhất một bác sĩ ở Bước 4 để thực thi đồng bộ.
+                            </p>
+                          )}
                         </div>
 
                         {/* Navigation Footer */}
@@ -2777,7 +2782,7 @@ export function HospitalIntegrationView() {
 
                           <Button
                             onClick={handleStartSyncExecution}
-                            disabled={!isPlanConfirmed || syncMutation.isPending}
+                            disabled={!isPlanConfirmed || selectedDoctorIds.length === 0 || syncMutation.isPending}
                             className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-xs h-10 px-6 rounded-xl gap-2 shadow-sm shadow-emerald-600/20"
                           >
                             <RefreshCw className="w-3.5 h-3.5" />
