@@ -185,13 +185,13 @@ export function CreateHospitalAdminDialog({
           <div className="space-y-1.5">
             <label className={`font-semibold flex items-center gap-1.5 ${isLight ? 'text-slate-800' : 'text-slate-200'}`}>
               <Mail className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              Email công vụ đăng nhập <span className="text-rose-500">*</span>
+              Email nhận kích hoạt tài khoản <span className="text-rose-500">*</span>
             </label>
             <Input
               type="email"
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-              placeholder="quantri@benhvien.vn"
+              placeholder="abc@gmail.com"
               className={`text-xs h-10 rounded-lg ${
                 isLight
                   ? 'bg-white border-slate-300 text-slate-900'

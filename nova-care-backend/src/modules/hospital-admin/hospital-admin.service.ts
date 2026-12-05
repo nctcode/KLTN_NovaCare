@@ -654,9 +654,9 @@ export class HospitalAdminService {
             newStatus === AppointmentStatus.CANCELLED
               ? `Bệnh viện hủy lịch hẹn: ${cancellationReason}`
               : note ||
-                (newStatus === AppointmentStatus.NO_SHOW
-                  ? 'Xác nhận bệnh nhân không đến khám (đã quá giờ ân hạn và hoàn tất liên hệ)'
-                  : `Cập nhật bởi Quản trị viên Bệnh viện`),
+              (newStatus === AppointmentStatus.NO_SHOW
+                ? 'Xác nhận bệnh nhân không đến khám (đã quá giờ ân hạn và hoàn tất liên hệ)'
+                : `Cập nhật bởi Quản trị viên Bệnh viện`),
         },
       });
 
@@ -860,8 +860,8 @@ export class HospitalAdminService {
       ...(params?.specialtyId ? { specialtyId: params.specialtyId } : {}),
       ...(params?.search
         ? {
-            name: { contains: params.search, mode: 'insensitive' },
-          }
+          name: { contains: params.search, mode: 'insensitive' },
+        }
         : {}),
     };
 
