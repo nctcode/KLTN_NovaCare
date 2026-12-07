@@ -180,3 +180,53 @@ Thêm lệnh vào crontab (`crontab -e`):
 ```bash
 0 2 * * * docker compose -f /opt/novacare/docker-compose.prod.yml exec -T postgres pg_dump -U postgres nova_care | gzip > /opt/backups/novacare_$(date +\%F).sql.gz
 ```
+
+---
+
+## VIII. TỰ ĐỘNG HÓA CI/CD VỚI GITHUB ACTIONS
+
+Dự án đã được cấu hình sẵn 2 workflow trong thư mục `.github/workflows/`:
+
+- **`ci.yml` (`CI - Test & Build`)**: Chạy tự động khi `push` hoặc tạo `pull_request` vào `develop` / `main` (bỏ qua các file tài liệu `docs/`, `SSRC/`, `*.md`, `*.docx`, `*.pdf`, `*.pptx`) để kiểm tra `prisma validate`, `prisma generate`, build NestJS, chạy Jest unit/safety tests (`npx jest src/ --ci`), `tsc --noEmit`, ESLint và build Next.js.
+- **`cd-vps.yml` (`CD - Deploy VPS`)**: Tự động kiểm tra lại Backend/Web rồi SSH vào VPS chạy `git pull`, `docker compose -f docker-compose.prod.yml up -d --build`, `prisma migrate deploy` và kiểm tra healthcheck mỗi khi `push` lên nhánh `develop` (hoặc bấm chạy tay qua `workflow_dispatch`).
+
+### 1. Tạo SSH Deploy Key riêng trên VPS
+
+SSH vào VPS và chạy các lệnh sau để tạo cặp khóa SSH chuyên dùng cho GitHub Actions:
+
+```bash
+ssh-keygen -t ed25519 -C "github-actions-novacare" -f ~/.ssh/github_actions_deploy -N ""
+cat ~/.ssh/github_actions_deploy.pub >> ~/.ssh/authorized_keys
+chmod 600 ~/.ssh/authorized_keys
+cat ~/.ssh/github_actions_deploy
+```
+
+Sao chép toàn bộ nội dung **private key** vừa in ra (từ `-----BEGIN OPENSSH PRIVATE KEY-----` đến `-----END OPENSSH PRIVATE KEY-----`).
+
+### 2. Khai báo Secrets & Variables trên GitHub Repository
+
+Truy cập **GitHub Repository → Settings → Secrets and variables → Actions**:
+
+**Tab Secrets (Repository secrets):**
+
+| Tên Secret | Bắt buộc | Giá trị cấu hình |
+| :--- | :---: | :--- |
+| `VPS_HOST` | Có | Địa chỉ IPv4 hoặc hostname của VPS |
+| `VPS_USER` | Có | Tên user SSH (ví dụ: `root` hoặc user có quyền Docker/Git) |
+| `VPS_SSH_KEY` | Có | Toàn bộ nội dung private key `~/.ssh/github_actions_deploy` |
+| `VPS_PORT` | Tùy chọn | Cổng SSH nếu không dùng mặc định `22` |
+| `VPS_DEPLOY_PATH` | Tùy chọn | Đường dẫn thư mục mã nguồn trên VPS (mặc định `/opt/novacare`) |
+
+**Tab Variables (Repository variables):**
+
+| Tên Variable | Bắt buộc | Giá trị cấu hình |
+| :--- | :---: | :--- |
+| `NEXT_PUBLIC_API_URL` | Tùy chọn | URL API dùng lúc build Next.js (mặc định `https://novacare-health.me/api/v1`) |
+
+### 3. Triển khai thủ công trên GitHub (Run workflow)
+
+1. Mở tab **Actions** trên GitHub Repository → chọn workflow **`CD - Deploy VPS`**.
+2. Nhấn **Run workflow**, chọn nhánh `develop`:
+   - `run_migrations`: giữ `true` nếu có thay đổi Prisma schema, hoặc tắt `false` nếu chỉ cập nhật code ứng dụng.
+   - `skip_verify`: để `false` (khuyến nghị) để chạy kiểm tra build & test trước khi lên VPS, hoặc bật `true` khi cần hotfix nhanh.
+3. Nhấn **Run workflow** và theo dõi log từng bước trực tiếp trên GitHub.

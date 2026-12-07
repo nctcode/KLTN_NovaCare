@@ -15,6 +15,7 @@ import ts from 'typescript';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { ThrottlerGuard } from '@nestjs/throttler';
+import { JwtAuthGuard } from '@/common/guards/jwt-auth.guard';
 import { PreExamV2Controller } from '../pre-exam-v2.controller';
 import { PreExamV2Service } from '../pre-exam-v2.service';
 import { ScreeningMediaService } from '../services/screening-media.service';
@@ -439,7 +440,7 @@ describe('Real web FormData to Nest multipart endpoint', () => {
         {
           provide: PreExamV2Service,
           useValue: {
-            analyzeSmartphoneInputs: (dto: any, files: any) =>
+            analyzeSmartphoneInputs: (_userId: string, dto: any, files: any) =>
               f.pipeline.orchestrateScreening('http-run', { ...dto, files }),
           },
         },
@@ -449,6 +450,13 @@ describe('Real web FormData to Nest multipart endpoint', () => {
     })
       .overrideGuard(ThrottlerGuard)
       .useValue({ canActivate: () => true })
+      .overrideGuard(JwtAuthGuard)
+      .useValue({
+        canActivate: (ctx: any) => {
+          ctx.switchToHttp().getRequest().user = { id: 'patient-1', role: 'PATIENT' };
+          return true;
+        },
+      })
       .compile();
     app = module.createNestApplication();
     await app.init();

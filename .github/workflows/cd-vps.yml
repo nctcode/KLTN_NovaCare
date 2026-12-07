@@ -1,0 +1,156 @@
+name: CD - Deploy VPS
+
+on:
+  push:
+    branches: [develop]
+    paths-ignore:
+      - 'docs/**'
+      - 'SSRC/**'
+      - 'mobile/**'
+      - '**/*.md'
+      - '**/*.docx'
+      - '**/*.pdf'
+      - '**/*.pptx'
+  workflow_dispatch:
+    inputs:
+      run_migrations:
+        description: 'Chạy prisma migrate deploy sau khi build'
+        required: false
+        type: boolean
+        default: true
+      skip_verify:
+        description: 'Bỏ qua bước test/build kiểm tra trước khi deploy'
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: cd-vps-production
+  cancel-in-progress: false
+
+jobs:
+  verify-backend:
+    name: Verify Backend (Build & Unit Tests)
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.skip_verify) }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: nova-care-backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: nova-care-backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Build NestJS application
+        run: npm run build
+
+      - name: Run unit & safety tests
+        run: npx jest src/ --ci
+
+  verify-web:
+    name: Verify Web (Typecheck & Build)
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.skip_verify) }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: nova-care-web
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: nova-care-web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npx tsc --noEmit
+
+      - name: Build Next.js application
+        env:
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'https://novacare-health.me/api/v1' }}
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: npm run build
+
+  deploy-vps:
+    name: Deploy to Production VPS
+    needs: [verify-backend, verify-web]
+    if: ${{ always() && (needs.verify-backend.result == 'success' || needs.verify-backend.result == 'skipped') && (needs.verify-web.result == 'success' || needs.verify-web.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy via SSH & Docker Compose
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          DEPLOY_PATH: ${{ secrets.VPS_DEPLOY_PATH || '/opt/novacare' }}
+          RUN_MIGRATIONS: ${{ github.event_name == 'workflow_dispatch' && format('{0}', inputs.run_migrations) || 'true' }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script_stop: true
+          envs: DEPLOY_PATH,RUN_MIGRATIONS
+          script: |
+            set -euo pipefail
+            echo ">>> Deploying NovaCare at ${DEPLOY_PATH} (run_migrations=${RUN_MIGRATIONS})"
+            cd "${DEPLOY_PATH}"
+
+            if [ ! -f "nova-care-backend/.env.production" ]; then
+              echo "ERROR: Missing ${DEPLOY_PATH}/nova-care-backend/.env.production on VPS."
+              exit 1
+            fi
+
+            git fetch origin develop
+            git checkout develop
+            git pull --ff-only origin develop
+
+            docker compose -f docker-compose.prod.yml up -d --build --remove-orphans
+
+            if [ "${RUN_MIGRATIONS}" = "true" ]; then
+              echo ">>> Running Prisma migrations..."
+              docker compose -f docker-compose.prod.yml exec -T api npx prisma migrate deploy
+            fi
+
+            echo ">>> Waiting for API and Web healthchecks..."
+            api_ok=false
+            web_ok=false
+            for i in $(seq 1 15); do
+              if curl -fsS http://127.0.0.1:3000/api/v1/search/popular > /dev/null 2>&1; then
+                api_ok=true
+              fi
+              if curl -fsS -I http://127.0.0.1:3001/ > /dev/null 2>&1; then
+                web_ok=true
+              fi
+              if [ "$api_ok" = "true" ] && [ "$web_ok" = "true" ]; then
+                echo ">>> Healthcheck passed on attempt ${i}/15!"
+                break
+              fi
+              echo "Waiting for services... (${i}/15: api=${api_ok}, web=${web_ok})"
+              sleep 3
+            done
+
+            if [ "$api_ok" != "true" ] || [ "$web_ok" != "true" ]; then
+              echo "ERROR: Healthcheck failed (api=${api_ok}, web=${web_ok}). Recent logs:"
+              docker compose -f docker-compose.prod.yml logs --tail=50 api web
+              exit 1
+            fi
+
+            docker image prune -f
+            echo ">>> NovaCare deployment completed successfully!"
