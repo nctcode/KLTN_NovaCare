@@ -14,3 +14,21 @@ __pycache__/
 # OS files
 Thumbs.db
 .DS_Store
+
+# Research datasets, heavy reports, slides & binary office docs
+SSRC/
+docs/BaoCao/
+docs/slides_v2/
+docs/*.docx
+docs/*.pdf
+docs/*.pptx
+
+# IDE & local Python environment
+.idea/
+mobile/.idea/
+.venv/
+
+# Playwright test artifacts
+nova-care-web/playwright-report/
+nova-care-web/test-results/
+

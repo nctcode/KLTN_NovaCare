@@ -57,8 +57,8 @@ export class OpenAIService {
       timeout: 30000,
       maxRetries: 2,
     });
-    this.modelVision = process.env.OPENAI_MODEL_VISION || this.configService.get<string>('OPENAI_MODEL_VISION') || 'gpt-5.4';
-    this.modelChat = process.env.OPENAI_MODEL_CHAT || this.configService.get<string>('OPENAI_MODEL_CHAT') || 'gpt-5.4';
+    this.modelVision = process.env.OPENAI_MODEL_VISION || this.configService.get<string>('OPENAI_MODEL_VISION') || 'gpt-6-luna';
+    this.modelChat = process.env.OPENAI_MODEL_CHAT || this.configService.get<string>('OPENAI_MODEL_CHAT') || 'gpt-6-luna';
     this.modelWhisper = process.env.OPENAI_MODEL_WHISPER || this.configService.get<string>('OPENAI_MODEL_WHISPER') || 'whisper-1';
     this.maxTokens = 2000;
     this.temperature = 0.3;
