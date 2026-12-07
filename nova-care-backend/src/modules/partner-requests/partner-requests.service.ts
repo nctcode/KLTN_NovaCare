@@ -273,6 +273,7 @@ export class PartnerRequestsService {
           name: targetHospitalName,
           phone: null,
           email: null,
+          logoUrl: '/hospital-default-logo.svg',
           status: PartnershipStatus.ACTIVE,
           isActive: true,
           source: DataSource.MANUAL,
@@ -284,10 +285,15 @@ export class PartnerRequestsService {
 
     // Email/phone trong đơn chỉ dùng cho liên hệ và gửi link kích hoạt.
     // Không bao giờ dùng chúng làm thông tin liên hệ của cơ sở y tế.
-    if (hospital.email !== null || hospital.phone !== null) {
+    const hospitalUpdateData: Prisma.HospitalUpdateInput = {};
+    if (hospital.email !== null) hospitalUpdateData.email = null;
+    if (hospital.phone !== null) hospitalUpdateData.phone = null;
+    if (!hospital.logoUrl) hospitalUpdateData.logoUrl = '/hospital-default-logo.svg';
+
+    if (Object.keys(hospitalUpdateData).length > 0) {
       hospital = await this.prisma.hospital.update({
         where: { id: hospital.id },
-        data: { email: null, phone: null },
+        data: hospitalUpdateData,
       });
     }
 

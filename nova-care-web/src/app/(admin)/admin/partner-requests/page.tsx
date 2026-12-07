@@ -291,7 +291,8 @@ export default function AdminPartnerRequestsPage() {
                 return (
                   <tr
                     key={req.id}
-                    className="hover:bg-slate-50/70 dark:hover:bg-slate-900/40 transition-colors"
+                    onClick={() => setViewingRequest(req)}
+                    className="hover:bg-slate-50/70 dark:hover:bg-slate-900/40 transition-colors cursor-pointer"
                   >
                     {/* 1. STT */}
                     <td className="py-3 px-3 text-slate-400">{rowNumber}</td>
@@ -340,12 +341,12 @@ export default function AdminPartnerRequestsPage() {
 
                     {/* 9. Thao tác */}
                     <td className="py-3 px-3 text-right whitespace-nowrap">
-                      <div className="flex items-center justify-end gap-2">
+                      <div className="flex items-center justify-end gap-2" onClick={(e) => e.stopPropagation()}>
                         {/* Xem chi tiết */}
                         <button
                           type="button"
                           onClick={() => setViewingRequest(req)}
-                          className="text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white underline-offset-2 hover:underline cursor-pointer"
+                          className="hidden text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white underline-offset-2 hover:underline cursor-pointer"
                         >
                           Chi tiết
                         </button>
@@ -361,7 +362,7 @@ export default function AdminPartnerRequestsPage() {
                                 adminNote: 'Đã liên hệ trao đổi sơ bộ với đối tác',
                               })
                             }
-                            className="text-blue-600 dark:text-blue-400 hover:underline underline-offset-2 cursor-pointer"
+                            className="hidden text-blue-600 dark:text-blue-400 hover:underline underline-offset-2 cursor-pointer"
                           >
                             Đã liên hệ
                           </button>
@@ -384,7 +385,7 @@ export default function AdminPartnerRequestsPage() {
                             onClick={() => handleOpenApprove(req)}
                             className="bg-slate-900 text-white dark:bg-white dark:text-slate-900 px-2.5 py-1 rounded text-[11px] font-medium hover:bg-slate-800 dark:hover:bg-slate-100 transition-colors cursor-pointer"
                           >
-                            Duyệt
+                            Chấp thuận
                           </button>
                         )}
                       </div>
@@ -538,7 +539,7 @@ export default function AdminPartnerRequestsPage() {
                     adminNote: 'Đã liên hệ trao đổi',
                   });
                 }}
-                className="text-xs"
+                className="hidden text-xs"
               >
                 Đánh dấu Đã liên hệ
               </Button>
@@ -553,7 +554,7 @@ export default function AdminPartnerRequestsPage() {
                   setViewingRequest(null);
                   handleOpenReject(req);
                 }}
-                className="text-xs text-rose-600 border-rose-200 hover:bg-rose-50 dark:text-rose-400 dark:border-rose-900"
+                className="hidden text-xs text-rose-600 border-rose-200 hover:bg-rose-50 dark:text-rose-400 dark:border-rose-900"
               >
                 Từ chối yêu cầu
               </Button>
@@ -567,7 +568,7 @@ export default function AdminPartnerRequestsPage() {
                   setViewingRequest(null);
                   handleOpenApprove(req);
                 }}
-                className="bg-slate-900 text-white dark:bg-white dark:text-slate-900 hover:bg-slate-800 text-xs font-medium"
+                className="hidden bg-slate-900 text-white dark:bg-white dark:text-slate-900 hover:bg-slate-800 text-xs font-medium"
               >
                 Duyệt hợp tác
               </Button>
@@ -618,8 +619,8 @@ export default function AdminPartnerRequestsPage() {
 
       {/* 6. MODAL PHÊ DUYỆT - CSS cơ bản, không màu mè, bỏ khung viền */}
       <Dialog open={!!approvingRequest} onOpenChange={(open) => !open && setApprovingRequest(null)}>
-        <DialogContent className="max-w-md border-0 shadow-lg dark:bg-slate-950">
-          <DialogHeader className="border-b border-slate-100 dark:border-slate-800 pb-3">
+        <DialogContent className="w-[calc(100%-2rem)] max-w-lg max-h-[90vh] overflow-y-auto border-0 shadow-lg dark:bg-slate-950">
+          <DialogHeader className="border-b border-slate-100 dark:border-slate-800 pb-4">
             <DialogTitle className="text-base font-semibold text-slate-900 dark:text-white">
               Phê Duyệt Hợp Tác Cơ Sở Y Tế
             </DialogTitle>
@@ -628,7 +629,7 @@ export default function AdminPartnerRequestsPage() {
             </p>
           </DialogHeader>
 
-          <div className="space-y-3 py-3 text-xs">
+          <div className="space-y-4 py-4 text-xs">
             <div className="space-y-1">
               <label className="text-slate-700 dark:text-slate-300 font-medium">
                 Tên Cơ sở y tế chính thức:
@@ -647,7 +648,7 @@ export default function AdminPartnerRequestsPage() {
               <input
                 type="file"
                 accept="application/pdf,.pdf"
-                className="w-full text-xs"
+                className="w-full cursor-pointer rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-xs text-slate-600 transition-colors hover:border-slate-500 hover:bg-slate-100 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:border-slate-500 dark:hover:bg-slate-900 file:dark:bg-white file:dark:text-slate-900"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   if (!file) return;
@@ -711,7 +712,7 @@ export default function AdminPartnerRequestsPage() {
             </div>
           </div>
 
-          <DialogFooter className="border-t border-slate-100 dark:border-slate-800 pt-3 gap-2">
+          <DialogFooter className="border-t border-slate-100 dark:border-slate-800 pt-4 gap-2 sm:justify-between">
             <Button
               variant="ghost"
               size="sm"

@@ -153,14 +153,14 @@ export function CreateHospitalDialog({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
-    if (submitter?.dataset.action !== 'create-hospital') {
-      if (step < 3) goNext();
-      return;
-    }
     if (step < 3) {
+      goNext();
       return;
     }
+    createHospital();
+  };
+
+  const createHospital = () => {
     if (!validateStep(1) || !validateStep(2)) return;
 
     const typeMap: Record<string, string> = {
@@ -186,11 +186,8 @@ export function CreateHospitalDialog({
       logoUrl:
         logoPreview ||
         formData.logoUrl ||
-        'https://images.unsplash.com/photo-1586773860418-d37222d8fce3?w=120&auto=format&fit=crop&q=80',
-      coverImageUrl:
-        coverPreview ||
-        formData.coverImageUrl ||
-        'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1600&q=80',
+        '/hospital-default-logo.svg',
+      coverImageUrl: coverPreview || formData.coverImageUrl || undefined,
       images: albumImages.filter(Boolean),
       description: formData.description.trim() || undefined,
       hotline: formData.hotline.trim() || formData.phone.trim(),
@@ -215,6 +212,7 @@ export function CreateHospitalDialog({
 
   const goNext = () => {
     if (!validateStep(step)) return;
+    setSubmitError('');
     setStep((current) => Math.min(current + 1, 3));
   };
 
@@ -821,8 +819,8 @@ export function CreateHospitalDialog({
               </Button>
             ) : (
               <Button
-                type="submit"
-                data-action="create-hospital"
+                type="button"
+                onClick={createHospital}
                 disabled={createMutation.isPending}
                 className="min-w-36 bg-emerald-800 text-white hover:bg-emerald-900 dark:bg-emerald-700 dark:hover:bg-emerald-600"
               >

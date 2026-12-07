@@ -204,7 +204,7 @@ export class HospitalAdminService {
         },
       },
       ...(params?.status === 'OVERDUE' ? {
-        status: { in: [AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED, AppointmentStatus.PAID] },
+        status: { in: [AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED] },
         medicalEncounter: { is: null },
         checkInAt: null,
         AND: [{ slot: { startTime: { lt: new Date() } } }],
@@ -277,12 +277,12 @@ export class HospitalAdminService {
         startTime: a.slot.startTime,
         endTime: a.slot.endTime,
         status: a.status,
+        paymentStatus: a.payment?.status || (a.status === AppointmentStatus.COMPLETED ? 'PAID' : 'PENDING'),
         checkInAt: a.checkInAt,
         noShowAt: a.noShowAt,
         contactCount: a.contactLogs.length,
         contactLogs: a.contactLogs,
         totalPrice: Number(a.totalPrice),
-        paymentStatus: a.payment?.status || 'PENDING',
         createdAt: a.createdAt,
       })),
       pagination: {
@@ -341,7 +341,7 @@ export class HospitalAdminService {
       };
     }
 
-    if (!([AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED, AppointmentStatus.PAID] as AppointmentStatus[]).includes(appointment.status)) {
+    if (!([AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED] as AppointmentStatus[]).includes(appointment.status)) {
       reasons.push(`Không thể xác nhận NO_SHOW từ trạng thái ${appointment.status}`);
     }
 
@@ -404,6 +404,10 @@ export class HospitalAdminService {
       throw new NotFoundException('Lịch hẹn không tồn tại hoặc không thuộc cơ sở y tế của bạn');
     }
 
+    if (appointment.status !== AppointmentStatus.CONFIRMED) {
+      throw new BadRequestException('Chỉ có thể ghi nhận liên hệ khi lịch hẹn đã được xác nhận');
+    }
+
     return this.prisma.appointmentContactLog.create({
       data: {
         appointmentId,
@@ -436,7 +440,7 @@ export class HospitalAdminService {
       throw new NotFoundException('Lịch hẹn không tồn tại hoặc không thuộc cơ sở y tế của bạn');
     }
 
-    if (['CANCELLED', 'EXPIRED', 'NO_SHOW'].includes(appointment.status)) {
+    if (appointment.status !== AppointmentStatus.CONFIRMED) {
       throw new BadRequestException(`Không thể tiếp đón lịch khám ở trạng thái ${appointment.status}`);
     }
 
@@ -487,8 +491,7 @@ export class HospitalAdminService {
       throw new BadRequestException(`Lịch khám không ở trạng thái NO_SHOW (hiện tại: ${appointment.status}). Không thể khôi phục.`);
     }
 
-    const restoredStatus: AppointmentStatus =
-      appointment.payment?.status === 'PAID' ? AppointmentStatus.PAID : AppointmentStatus.CONFIRMED;
+    const restoredStatus: AppointmentStatus = AppointmentStatus.CONFIRMED;
 
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.appointment.update({
@@ -542,6 +545,16 @@ export class HospitalAdminService {
       throw new NotFoundException(
         'Lịch hẹn không tồn tại hoặc không thuộc cơ sở y tế của bạn'
       );
+    }
+
+    const allowedTransitions: Record<string, AppointmentStatus[]> = {
+      [AppointmentStatus.CONFIRMED]: [AppointmentStatus.PENDING],
+      [AppointmentStatus.COMPLETED]: [AppointmentStatus.CONFIRMED],
+      [AppointmentStatus.CANCELLED]: [AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED],
+      [AppointmentStatus.NO_SHOW]: [AppointmentStatus.CONFIRMED],
+    };
+    if (newStatus !== appointment.status && !allowedTransitions[newStatus]?.includes(appointment.status)) {
+      throw new BadRequestException(`Không thể chuyển từ ${appointment.status} sang ${newStatus}`);
     }
 
     const cancellationReason = note?.trim();
@@ -641,11 +654,31 @@ export class HospitalAdminService {
             newStatus === AppointmentStatus.CANCELLED
               ? `Bệnh viện hủy lịch hẹn: ${cancellationReason}`
               : note ||
-                (newStatus === AppointmentStatus.NO_SHOW
-                  ? 'Xác nhận bệnh nhân không đến khám (đã quá giờ ân hạn và hoàn tất liên hệ)'
-                  : `Cập nhật bởi Quản trị viên Bệnh viện`),
+              (newStatus === AppointmentStatus.NO_SHOW
+                ? 'Xác nhận bệnh nhân không đến khám (đã quá giờ ân hạn và hoàn tất liên hệ)'
+                : `Cập nhật bởi Quản trị viên Bệnh viện`),
         },
       });
+
+      // Khi cơ sở hoàn tất buổi khám, ghi nhận đã thu đủ phí.
+      // Với lịch tiền mặt chưa có giao dịch, tạo giao dịch CASH tại thời điểm này.
+      if (newStatus === AppointmentStatus.COMPLETED) {
+        await tx.paymentTransaction.upsert({
+          where: { appointmentId },
+          update: {
+            status: 'PAID',
+            paidAt: new Date(),
+          },
+          create: {
+            appointmentId,
+            amount: appointment.totalPrice,
+            paymentMethod: 'CASH',
+            transactionCode: `CASH-${appointment.bookingCode}`,
+            status: 'PAID',
+            paidAt: new Date(),
+          },
+        });
+      }
 
       if (newStatus !== appointment.status) {
         await tx.notification.create({
@@ -827,8 +860,8 @@ export class HospitalAdminService {
       ...(params?.specialtyId ? { specialtyId: params.specialtyId } : {}),
       ...(params?.search
         ? {
-            name: { contains: params.search, mode: 'insensitive' },
-          }
+          name: { contains: params.search, mode: 'insensitive' },
+        }
         : {}),
     };
 
@@ -978,7 +1011,7 @@ export class HospitalAdminService {
   /**
    * 13. Đồng bộ Catalog từ HIS vào Bệnh viện cụ thể (Hospital Scope)
    */
-  async syncHospitalCatalog(hospitalId: string, dto: SyncHospitalCatalogDto) {
+  async syncHospitalCatalog(hospitalId: string, dto: SyncHospitalCatalogDto, actorUserId?: string) {
     if (!dto.endpointUrl || !dto.endpointUrl.trim()) {
       throw new BadRequestException('Vui lòng nhập đường dẫn Endpoint URL của hệ thống HIS');
     }
@@ -990,11 +1023,37 @@ export class HospitalAdminService {
     }
 
     const targetHospitalId = await this.resolveHospitalId(hospitalId);
-    const rawCatalog = await this.catalogSyncService.fetchHisCatalog(
-      dto.endpointUrl,
-      dto.authType,
-      dto.authToken
-    );
+    const startedAt = Date.now();
+    let rawCatalog: Awaited<ReturnType<CatalogSyncService['fetchHisCatalog']>>;
+    try {
+      rawCatalog = await this.catalogSyncService.fetchHisCatalog(
+        dto.endpointUrl,
+        dto.authType,
+        dto.authToken
+      );
+    } catch (error: any) {
+      const durationMs = Date.now() - startedAt;
+      const errMsg = error?.message || 'Không thể kết nối đến hệ thống HIS';
+      if (actorUserId) {
+        await this.prisma.auditLog.create({
+          data: {
+            userId: actorUserId,
+            action: 'HIS_CATALOG_SYNC',
+            entityType: 'Hospital',
+            entityId: targetHospitalId,
+            success: false,
+            description: errMsg,
+            newValue: {
+              endpointUrl: dto.endpointUrl.trim(),
+              authType: dto.authType || 'api_key',
+              errorMessage: errMsg,
+              durationMs,
+            },
+          },
+        }).catch(() => undefined);
+      }
+      throw error;
+    }
 
     // 1. Cập nhật thông tin Bệnh viện
     await this.prisma.hospital.update({
@@ -1277,6 +1336,43 @@ export class HospitalAdminService {
             });
           }
 
+          if (doc.weeklyShifts.length > 0) {
+            const activeSchedules = currentWorkplace.schedules.filter((s) => s.isActive);
+            const incomingKeySet = new Set(
+              doc.weeklyShifts.map((s) => `${s.day_of_week}|${s.start_time}|${s.end_time}`),
+            );
+            const existingKeySet = new Set(
+              activeSchedules.map((s) => `${s.dayOfWeek}|${s.startTime}|${s.endTime}`),
+            );
+
+            const schedulesToRemove = activeSchedules
+              .filter((s) => !incomingKeySet.has(`${s.dayOfWeek}|${s.startTime}|${s.endTime}`))
+              .map((s) => s.id);
+            const shiftsToAdd = doc.weeklyShifts.filter(
+              (s) => !existingKeySet.has(`${s.day_of_week}|${s.start_time}|${s.end_time}`),
+            );
+
+            if (schedulesToRemove.length > 0 || shiftsToAdd.length > 0) {
+              hasChanges = true;
+              if (schedulesToRemove.length > 0) {
+                await this.prisma.doctorSchedule.deleteMany({
+                  where: { id: { in: schedulesToRemove } },
+                });
+              }
+              if (shiftsToAdd.length > 0) {
+                await this.prisma.doctorSchedule.createMany({
+                  data: shiftsToAdd.map((shift) => ({
+                    doctorWorkplaceId: currentWorkplace.id,
+                    dayOfWeek: shift.day_of_week,
+                    startTime: shift.start_time,
+                    endTime: shift.end_time,
+                    isActive: true,
+                  })),
+                });
+              }
+            }
+          }
+
           if (hasChanges) {
             updatedCount++;
             details.push({
@@ -1298,6 +1394,32 @@ export class HospitalAdminService {
       }
     }
 
+    const durationMs = Date.now() - startedAt;
+
+    if (actorUserId) {
+      await this.prisma.auditLog.create({
+        data: {
+          userId: actorUserId,
+          action: 'HIS_CATALOG_SYNC',
+          entityType: 'Hospital',
+          entityId: targetHospitalId,
+          success: true,
+          description: `Đồng bộ HIS thành công: +${createdCount} mới, ${updatedCount} cập nhật, ${unchangedCount} giữ nguyên`,
+          newValue: {
+            endpointUrl: dto.endpointUrl.trim(),
+            authType: dto.authType || 'api_key',
+            hospitalCode: rawCatalog.hospital_code || null,
+            hospitalName: rawCatalog.hospital_name || null,
+            createdCount,
+            updatedCount,
+            unchangedCount,
+            totalSynced: doctorsToSync.length,
+            durationMs,
+          },
+        },
+      }).catch(() => undefined);
+    }
+
     return {
       hospitalId: targetHospitalId,
       hospitalName: rawCatalog.hospital_name,
@@ -1305,6 +1427,7 @@ export class HospitalAdminService {
       updatedCount,
       unchangedCount,
       totalSynced: doctorsToSync.length,
+      durationMs,
       details,
     };
   }
@@ -1326,12 +1449,13 @@ export class HospitalAdminService {
           select: {
             endpointUrl: true,
             authType: true,
+            updatedAt: true,
           },
         },
       },
     });
 
-    const [apiDoctorCount, totalDoctorCount, specialtyCount] = await Promise.all([
+    const [apiDoctorCount, totalDoctorCount, specialtyCount, syncLogs] = await Promise.all([
       this.prisma.doctorWorkplace.count({
         where: {
           hospitalId: targetHospitalId,
@@ -1345,19 +1469,55 @@ export class HospitalAdminService {
       this.prisma.hospitalSpecialty.count({
         where: { hospitalId: targetHospitalId, isActive: true },
       }),
+      this.prisma.auditLog.findMany({
+        where: {
+          entityType: 'Hospital',
+          entityId: targetHospitalId,
+          action: 'HIS_CATALOG_SYNC',
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 10,
+        include: {
+          user: { select: { fullName: true, email: true } },
+        },
+      }),
     ]);
+
+    const recentSyncLogs = syncLogs.map((log) => {
+      const payload = (log.newValue || {}) as Record<string, any>;
+      return {
+        id: log.id,
+        createdAt: log.createdAt,
+        success: log.success,
+        errorMessage: !log.success ? (log.description || payload.errorMessage || null) : null,
+        endpointUrl: payload.endpointUrl || hospital?.integrationConfig?.endpointUrl || null,
+        authType: payload.authType || hospital?.integrationConfig?.authType || 'api_key',
+        createdCount: Number(payload.createdCount ?? 0),
+        updatedCount: Number(payload.updatedCount ?? 0),
+        unchangedCount: Number(payload.unchangedCount ?? 0),
+        totalSynced: Number(payload.totalSynced ?? 0),
+        durationMs: typeof payload.durationMs === 'number' ? payload.durationMs : null,
+        actorName: log.user?.fullName || log.user?.email || 'Quản trị cơ sở',
+      };
+    });
+
+    const latestSuccessSync = recentSyncLogs.find((item) => item.success);
 
     return {
       hospital,
-      isConnected: !!hospital?.externalId,
+      isConnected: !!hospital?.externalId || !!hospital?.integrationConfig?.endpointUrl,
       externalId: hospital?.externalId || null,
       source: hospital?.source || 'MANUAL',
       endpointUrl: hospital?.integrationConfig?.endpointUrl || null,
-      authType: hospital?.integrationConfig?.authType || 'none',
+      authType:
+        hospital?.integrationConfig?.authType === 'bearer'
+          ? 'bearer'
+          : 'api_key',
       apiDoctorCount,
       totalDoctorCount,
       specialtyCount,
-      lastSyncAt: hospital?.updatedAt,
+      lastSyncAt: latestSuccessSync?.createdAt || (hospital?.externalId ? hospital.updatedAt : null),
+      recentSyncLogs,
     };
   }
 }

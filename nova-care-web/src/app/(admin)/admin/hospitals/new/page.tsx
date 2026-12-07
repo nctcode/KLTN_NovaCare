@@ -100,8 +100,8 @@ export default function AdminNewHospitalPage() {
 
     const payload = {
       ...formData,
-      logoUrl: logoPreview || formData.logoUrl || 'https://images.unsplash.com/photo-1586773860418-d37222d8fce3?w=120&auto=format&fit=crop&q=80',
-      coverImage: coverPreview || formData.coverImage || 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1600&q=80',
+      logoUrl: logoPreview || formData.logoUrl || '/hospital-default-logo.svg',
+      coverImage: coverPreview || formData.coverImage || undefined,
       phone: formData.phone || formData.hotline,
       hotline: formData.hotline || formData.phone,
       latitude: formData.latitude ? parseFloat(formData.latitude) : undefined,
