@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpStatus, Param, Patch, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpStatus, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Role, User } from '@prisma/client';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
@@ -6,6 +6,7 @@ import { Roles } from '@/common/decorators/roles.decorator';
 import { JwtAuthGuard } from '@/common/guards/jwt-auth.guard';
 import { RolesGuard } from '@/common/guards/roles.guard';
 import { DoctorPortalService } from './doctor-portal.service';
+import { SubmitClinicalResultDto } from './dto/submit-clinical-result.dto';
 import { UpdateDoctorProfileDto } from './dto/update-doctor-profile.dto';
 
 @ApiTags('Doctor Portal')
@@ -77,5 +78,19 @@ export class DoctorPortalController {
   @ApiOperation({ summary: 'Hồ sơ khám trước đã được bệnh nhân cấp quyền cho cơ sở của lịch hẹn' })
   async sharedRecords(@CurrentUser() user: User, @Param('id') id: string) {
     return this.response(await this.service.getSharedRecords(user.id, id), 'Lấy hồ sơ được chia sẻ thành công');
+  }
+
+  @Post('appointments/:id/clinical-result')
+  @ApiOperation({ summary: 'Bác sĩ hoàn tất khám và phát hành kết quả lâm sàng + đơn thuốc cho lịch hẹn' })
+  async submitClinicalResult(
+    @CurrentUser() user: User,
+    @Param('id') id: string,
+    @Body() dto: SubmitClinicalResultDto,
+  ) {
+    return {
+      statusCode: HttpStatus.CREATED,
+      message: 'Phát hành kết quả khám thành công',
+      data: await this.service.submitClinicalResult(user.id, id, dto),
+    };
   }
 }

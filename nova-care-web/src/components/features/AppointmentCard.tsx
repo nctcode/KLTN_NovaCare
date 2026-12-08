@@ -37,7 +37,6 @@ const statusConfig: Record<string, { label: string; style: string; icon: React.R
 
 export function AppointmentCard({ appointment }: { appointment: Appointment }) {
   const queryClient = useQueryClient();
-  const [isFulfilling, setIsFulfilling] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [cancelReason, setCancelReason] = useState('Bệnh nhân thay đổi kế hoạch');
@@ -80,35 +79,6 @@ export function AppointmentCard({ appointment }: { appointment: Appointment }) {
 
   const status = statusConfig[appointment.status] || { label: appointment.status, style: 'bg-slate-100 text-slate-700 border-slate-200', icon: null };
   const startTime = appointment.slot?.startTime ? new Date(appointment.slot.startTime) : null;
-
-  const handleFulfill = async () => {
-    setIsFulfilling(true);
-    try {
-      const res = await appointmentService.mockFulfill(appointment.id);
-      toast.success('🎉 Xác nhận khám thành công!', {
-        description: 'Hồ sơ bệnh án điện tử (EMR) đã được tạo và lưu vào Sổ sức khỏe điện tử.',
-      });
-
-      // Prepare and open EMR modal immediately
-      const enc = (res as any)?.medicalEncounter || (appointment as any)?.medicalEncounter;
-      if (enc) {
-        setActiveEncounter({
-          ...enc,
-          hospital: (res as any)?.slot?.doctorWorkplace?.hospital || appointment.slot?.doctorWorkplace?.hospital,
-          patientProfile: (res as any)?.patientProfile || appointment.patientProfile,
-        });
-        setIsEMRModalOpen(true);
-      }
-
-      queryClient.invalidateQueries({ queryKey: ['appointments-upcoming'] });
-      queryClient.invalidateQueries({ queryKey: ['appointments-history'] });
-      queryClient.invalidateQueries({ queryKey: ['user-all-appointments-so-suc-khoe'] });
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Có lỗi xảy ra khi xác nhận khám');
-    } finally {
-      setIsFulfilling(false);
-    }
-  };
 
   const handleCancelAppointment = async () => {
     setIsCancelling(true);
@@ -186,27 +156,6 @@ export function AppointmentCard({ appointment }: { appointment: Appointment }) {
             </div>
 
             <div className="flex items-center gap-2 flex-wrap justify-end">
-              {appointment.status !== 'COMPLETED' && appointment.status !== 'CANCELLED' && appointment.status !== 'EXPIRED' && appointment.status !== 'NO_SHOW' && (
-                <Button
-                  onClick={handleFulfill}
-                  disabled={isFulfilling}
-                  size="sm"
-                  className="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs gap-1.5 shadow-xs cursor-pointer"
-                >
-                  {isFulfilling ? (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      Đang xử lý...
-                    </>
-                  ) : (
-                    <>
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300" />
-                      Mô phỏng kết quả khám (Demo)
-                    </>
-                  )}
-                </Button>
-              )}
-
               {isCancellable && (
                 <Button
                   onClick={() => setShowCancelModal(true)}

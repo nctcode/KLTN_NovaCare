@@ -6,6 +6,8 @@ import {
   DoctorScheduleView,
   DoctorSlotView,
   DoctorWorkplaceView,
+  DoctorMedicalEncounterView,
+  SubmitClinicalResultPayload,
 } from '@/types/doctor-portal.types';
 
 const dataOf = <T>(response: any): T => response?.data !== undefined ? response.data : response;
@@ -45,5 +47,8 @@ export const doctorPortalService = {
   },
   async getAppointment(id: string): Promise<DoctorAppointmentView> {
     return dataOf(await apiClient.get(`/doctor-portal/appointments/${id}`));
+  },
+  async submitClinicalResult(id: string, payload: SubmitClinicalResultPayload): Promise<DoctorMedicalEncounterView> {
+    return dataOf(await apiClient.post(`/doctor-portal/appointments/${id}/clinical-result`, payload));
   },
 };

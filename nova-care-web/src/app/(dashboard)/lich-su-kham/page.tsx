@@ -1030,22 +1030,10 @@ export default function ElectronicHealthRecordPage() {
   ).length;
 
   const handleOpenEMR = async (appointment: any) => {
-    let enc = appointment.medicalEncounter;
+    const enc = appointment.medicalEncounter;
     const doctor = appointment.slot?.doctorWorkplace?.doctor;
     const hospital = appointment.slot?.doctorWorkplace?.hospital;
     const specialty = appointment.slot?.doctorWorkplace?.specialty;
-
-    // Nạp thêm encounter từ appointment hoặc đồng bộ
-    try {
-      if (!enc) {
-        const res = await appointmentService.mockFulfill(appointment.id);
-        if (res && res.medicalEncounter) {
-          enc = res.medicalEncounter;
-        }
-      }
-    } catch (e) {
-      console.log('Sync encounter note:', e);
-    }
 
     const clinical = getClinicalBreakdown(appointment);
     const specialtyName = enc?.specialtyName || clinical.specialtyName;

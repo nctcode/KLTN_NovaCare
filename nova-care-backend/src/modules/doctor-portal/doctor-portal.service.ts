@@ -1,17 +1,29 @@
+import { randomBytes } from 'crypto';
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { AppointmentStatus, Role } from '@prisma/client';
+import {
+  AppointmentStatus,
+  EncounterStatus,
+  NotificationType,
+  ObservationCategory,
+  Role,
+} from '@prisma/client';
 import { PrismaService } from '@/database/prisma.service';
+import { SubmitClinicalResultDto } from './dto/submit-clinical-result.dto';
 import { UpdateDoctorProfileDto } from './dto/update-doctor-profile.dto';
 
 const APPOINTMENT_STATUSES = new Set(Object.values(AppointmentStatus));
 
 @Injectable()
 export class DoctorPortalService {
+  private readonly logger = new Logger(DoctorPortalService.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
   private async getDoctorOrThrow(userId: string) {
@@ -157,6 +169,9 @@ export class DoctorPortalService {
           preExamSession: {
             select: { id: true, status: true, riskLevel: true, recommendations: true, completedAt: true },
           },
+          medicalEncounter: {
+            select: { id: true, encounterCode: true, status: true, encounterDate: true },
+          },
           slot: {
             include: {
               doctorWorkplace: { include: { hospital: true, branch: true, specialty: true } },
@@ -187,6 +202,13 @@ export class DoctorPortalService {
         preExamSession: {
           select: { id: true, status: true, riskLevel: true, recommendations: true, completedAt: true },
         },
+        medicalEncounter: {
+          include: {
+            diagnoses: true,
+            observations: true,
+            prescription: { include: { items: true } },
+          },
+        },
         slot: {
           include: {
             doctorWorkplace: { include: { hospital: true, branch: true, specialty: true } },
@@ -197,6 +219,233 @@ export class DoctorPortalService {
     });
     if (!appointment) throw new NotFoundException('Lịch hẹn không tồn tại trong phạm vi được phân công');
     return appointment;
+  }
+
+  private buildClinicalCode(prefix: string) {
+    const today = new Date(Date.now() + 7 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 10)
+      .replace(/-/g, '');
+    const suffix = randomBytes(3).toString('hex').toUpperCase();
+    return `${prefix}-${today}-${suffix}`;
+  }
+
+  async submitClinicalResult(userId: string, appointmentId: string, dto: SubmitClinicalResultDto) {
+    const doctor = await this.getDoctorOrThrow(userId);
+    const appointment = await this.prisma.appointment.findFirst({
+      where: {
+        id: appointmentId,
+        slot: { doctorWorkplace: { doctorId: doctor.id } },
+      },
+      include: {
+        patientProfile: true,
+        medicalEncounter: {
+          include: {
+            diagnoses: true,
+            observations: true,
+            prescription: { include: { items: true } },
+          },
+        },
+        slot: {
+          include: {
+            doctorWorkplace: {
+              include: { hospital: true, branch: true, specialty: true },
+            },
+          },
+        },
+      },
+    });
+
+    if (!appointment) {
+      throw new NotFoundException('Lịch hẹn không tồn tại trong phạm vi được phân công');
+    }
+
+    if (appointment.medicalEncounter?.status === EncounterStatus.PUBLISHED) {
+      throw new ConflictException('Lịch hẹn này đã được phát hành kết quả khám');
+    }
+
+    const eligibleStatuses: AppointmentStatus[] = [
+      AppointmentStatus.CONFIRMED,
+      AppointmentStatus.PAID,
+      AppointmentStatus.COMPLETED,
+    ];
+    if (!eligibleStatuses.includes(appointment.status)) {
+      throw new BadRequestException(
+        `Không thể trả kết quả khám cho lịch hẹn ở trạng thái ${appointment.status}`,
+      );
+    }
+
+    const workplace = appointment.slot.doctorWorkplace;
+    const doctorDisplayName = doctor.title ? `${doctor.title} ${doctor.fullName}` : doctor.fullName;
+    const revisitAt = dto.revisitDate ? new Date(dto.revisitDate) : null;
+    if (revisitAt && Number.isNaN(revisitAt.getTime())) {
+      throw new BadRequestException('Ngày tái khám không hợp lệ');
+    }
+
+    const encounterInclude = {
+      diagnoses: true,
+      observations: true,
+      prescription: { include: { items: true } },
+    } as const;
+
+    const result = await this.prisma.$transaction(async (tx) => {
+      let encounterId: string;
+      let encounterCode: string;
+
+      if (appointment.medicalEncounter) {
+        encounterId = appointment.medicalEncounter.id;
+        encounterCode = appointment.medicalEncounter.encounterCode;
+
+        await tx.diagnosis.deleteMany({ where: { encounterId } });
+        await tx.observation.deleteMany({ where: { encounterId } });
+        await tx.prescription.deleteMany({ where: { encounterId } });
+
+        await tx.medicalEncounter.update({
+          where: { id: encounterId },
+          data: {
+            doctorName: doctorDisplayName,
+            doctorTitle: doctor.title || null,
+            specialtyName: workplace.specialty?.name || 'Khám chuyên khoa',
+            chiefComplaint: dto.chiefComplaint?.trim() || appointment.reason || appointment.symptoms || null,
+            clinicalSummary: dto.clinicalSummary.trim(),
+            physicalExamination: dto.physicalExamination?.trim() || null,
+            initialDiagnosis: dto.initialDiagnosis?.trim() || dto.diagnoses[0]?.diseaseName || null,
+            treatmentPlan: dto.treatmentPlan?.trim() || null,
+            doctorNotes: dto.doctorNotes?.trim() || null,
+            conclusion: dto.conclusion.trim(),
+            treatmentResult: 'Ngoại trú',
+            revisitDate: revisitAt,
+            status: EncounterStatus.PUBLISHED,
+          },
+        });
+      } else {
+        encounterCode = this.buildClinicalCode('ENC');
+        const created = await tx.medicalEncounter.create({
+          data: {
+            patientProfileId: appointment.patientProfileId,
+            hospitalId: workplace.hospitalId,
+            appointmentId: appointment.id,
+            encounterCode,
+            doctorName: doctorDisplayName,
+            doctorTitle: doctor.title || null,
+            specialtyName: workplace.specialty?.name || 'Khám chuyên khoa',
+            chiefComplaint: dto.chiefComplaint?.trim() || appointment.reason || appointment.symptoms || null,
+            clinicalSummary: dto.clinicalSummary.trim(),
+            physicalExamination: dto.physicalExamination?.trim() || null,
+            initialDiagnosis: dto.initialDiagnosis?.trim() || dto.diagnoses[0]?.diseaseName || null,
+            treatmentPlan: dto.treatmentPlan?.trim() || null,
+            doctorNotes: dto.doctorNotes?.trim() || null,
+            conclusion: dto.conclusion.trim(),
+            treatmentResult: 'Ngoại trú',
+            revisitDate: revisitAt,
+            status: EncounterStatus.PUBLISHED,
+          },
+        });
+        encounterId = created.id;
+      }
+
+      await tx.diagnosis.createMany({
+        data: dto.diagnoses.map((d, idx) => ({
+          encounterId,
+          icdCode: d.icdCode.trim().toUpperCase(),
+          diseaseName: d.diseaseName.trim(),
+          isPrimary: d.isPrimary ?? idx === 0,
+          note: d.note?.trim() || null,
+        })),
+      });
+
+      if (dto.observations && dto.observations.length > 0) {
+        await tx.observation.createMany({
+          data: dto.observations.map((obs) => ({
+            encounterId,
+            category: obs.category || ObservationCategory.VITAL_SIGNS,
+            name: obs.name.trim(),
+            value: obs.value.trim(),
+            unit: obs.unit?.trim() || null,
+            referenceRange: obs.referenceRange?.trim() || null,
+            interpretation: obs.interpretation?.trim() || null,
+          })),
+        });
+      }
+
+      if (dto.prescriptionItems && dto.prescriptionItems.length > 0) {
+        await tx.prescription.create({
+          data: {
+            encounterId,
+            prescriptionCode: this.buildClinicalCode('RX'),
+            note: dto.prescriptionNote?.trim() || null,
+            items: {
+              create: dto.prescriptionItems.map((item) => ({
+                drugName: item.drugName.trim(),
+                dosage: item.dosage.trim(),
+                usageInstruction: item.usageInstruction.trim(),
+                quantity: item.quantity,
+                unit: item.unit?.trim() || 'Viên',
+                duration: item.duration?.trim() || null,
+                note: item.note?.trim() || null,
+              })),
+            },
+          },
+        });
+      }
+
+      if (appointment.status !== AppointmentStatus.COMPLETED) {
+        await tx.appointment.update({
+          where: { id: appointment.id },
+          data: { status: AppointmentStatus.COMPLETED },
+        });
+        await tx.appointmentStatusHistory.create({
+          data: {
+            appointmentId: appointment.id,
+            status: AppointmentStatus.COMPLETED,
+            note: 'Bác sĩ hoàn tất khám và phát hành kết quả lâm sàng',
+          },
+        });
+      }
+
+      if (appointment.patientProfile?.userId) {
+        await tx.notification.create({
+          data: {
+            userId: appointment.patientProfile.userId,
+            type: NotificationType.SYSTEM,
+            title: 'Kết quả khám bệnh đã sẵn sàng',
+            content: `${doctorDisplayName} đã phát hành kết quả khám và đơn thuốc (mã bệnh án ${encounterCode}) cho lịch hẹn ${appointment.bookingCode}.`,
+            data: {
+              appointmentId: appointment.id,
+              bookingCode: appointment.bookingCode,
+              encounterId,
+              encounterCode,
+            },
+          },
+        });
+      }
+
+      return tx.medicalEncounter.findUniqueOrThrow({
+        where: { id: encounterId },
+        include: encounterInclude,
+      });
+    });
+
+    try {
+      await this.prisma.auditLog.create({
+        data: {
+          userId,
+          action: 'PUBLISH_CLINICAL_RESULT',
+          entityType: 'MedicalEncounter',
+          entityId: result.id,
+          description: `Bác sĩ ${doctorDisplayName} phát hành kết quả khám ${result.encounterCode} cho lịch hẹn ${appointment.bookingCode}`,
+        },
+      });
+    } catch (error: any) {
+      this.logger.warn(
+        `Không thể ghi AuditLog cho encounter ${result.encounterCode}: ${error?.message || error}`,
+      );
+    }
+
+    return {
+      ...result,
+      appointmentStatus: AppointmentStatus.COMPLETED,
+    };
   }
 
   async getSharedRecords(userId: string, appointmentId: string) {

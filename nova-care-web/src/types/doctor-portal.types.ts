@@ -52,6 +52,98 @@ export interface DoctorSlotView {
   _count?: { primaryAppointments: number };
 }
 
+export type ObservationCategory = 'VITAL_SIGNS' | 'LAB_RESULT' | 'IMAGING';
+
+export interface DoctorDiagnosisView {
+  id: string;
+  icdCode: string;
+  diseaseName: string;
+  isPrimary: boolean;
+  note?: string | null;
+}
+
+export interface DoctorObservationView {
+  id: string;
+  category: ObservationCategory;
+  name: string;
+  value: string;
+  unit?: string | null;
+  referenceRange?: string | null;
+  interpretation?: string | null;
+}
+
+export interface DoctorPrescriptionItemView {
+  id: string;
+  drugName: string;
+  dosage: string;
+  usageInstruction: string;
+  quantity: number;
+  unit?: string | null;
+  duration?: string | null;
+  note?: string | null;
+}
+
+export interface DoctorMedicalEncounterView {
+  id: string;
+  encounterCode: string;
+  encounterDate: string;
+  doctorName: string;
+  doctorTitle?: string | null;
+  specialtyName: string;
+  chiefComplaint?: string | null;
+  clinicalSummary?: string | null;
+  physicalExamination?: string | null;
+  initialDiagnosis?: string | null;
+  treatmentPlan?: string | null;
+  doctorNotes?: string | null;
+  conclusion?: string | null;
+  revisitDate?: string | null;
+  status: string;
+  diagnoses: DoctorDiagnosisView[];
+  observations: DoctorObservationView[];
+  prescription?: {
+    id: string;
+    prescriptionCode: string;
+    note?: string | null;
+    items: DoctorPrescriptionItemView[];
+  } | null;
+}
+
+export interface SubmitClinicalResultPayload {
+  chiefComplaint?: string;
+  clinicalSummary: string;
+  physicalExamination?: string;
+  initialDiagnosis?: string;
+  treatmentPlan?: string;
+  conclusion: string;
+  doctorNotes?: string;
+  revisitDate?: string;
+  diagnoses: Array<{
+    icdCode: string;
+    diseaseName: string;
+    isPrimary?: boolean;
+    note?: string;
+  }>;
+  observations?: Array<{
+    category?: ObservationCategory;
+    name: string;
+    value: string;
+    unit?: string;
+    referenceRange?: string;
+    interpretation?: string;
+  }>;
+  prescriptionNote?: string;
+  prescriptionItems?: Array<{
+    drugName: string;
+    dosage: string;
+    usageInstruction: string;
+    quantity: number;
+    unit?: string;
+    duration?: string;
+    note?: string;
+  }>;
+}
+
 export interface DoctorAppointmentView {
   id: string;
   bookingCode: string;
@@ -76,6 +168,7 @@ export interface DoctorAppointmentView {
     recommendations?: Record<string, unknown> | null;
     completedAt?: string | null;
   } | null;
+  medicalEncounter?: DoctorMedicalEncounterView | null;
   slot: DoctorSlotView;
   statusHistory?: Array<{ id: string; status: string; note?: string | null; createdAt: string }>;
 }
