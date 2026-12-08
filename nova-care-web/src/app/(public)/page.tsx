@@ -18,7 +18,6 @@ import {
   Calendar,
   Building,
   Building2,
-  Tag,
   HeartPulse,
   Brain,
   Activity,
@@ -32,9 +31,7 @@ import {
   Stethoscope,
   Users,
   Video,
-  FlaskConical,
   ShieldCheck,
-  FileCheck,
   UserCheck,
   CheckCircle2,
   Zap,
@@ -117,50 +114,15 @@ const getDoctorVisuals = (fullName: string) => {
   };
 };
 
-const MOCK_PACKAGES = [
-  {
-    id: 'pkg-1',
-    title: 'Gói khám Bệnh Tiêu Hoá - Gan Mật',
-    location: 'Trung Tâm Nội Soi Tiêu Hoá Doctor Check',
-    price: '200.000đ',
-    badge: 'Tầm soát NBI',
-    image: 'https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&q=80&w=400',
-  },
-  {
-    id: 'pkg-2',
-    title: 'Gói khám mắt tổng quát & Khúc xạ',
-    location: 'Trung Tâm Mắt Quốc Tế Phương Đông',
-    price: '500.000đ',
-    badge: 'Công nghệ Đức',
-    image: 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&q=80&w=400',
-  },
-  {
-    id: 'pkg-3',
-    title: 'Gói tầm soát tiểu đường & Tim mạch',
-    location: 'Phòng Khám Đa khoa Quốc Tế Golden Healthcare',
-    price: '720.000đ',
-    badge: 'Toàn diện',
-    image: 'https://images.unsplash.com/photo-1505751172876-fa1923c5c528?auto=format&fit=crop&q=80&w=400',
-  },
-  {
-    id: 'pkg-4',
-    title: 'Khám sức khỏe xin việc & Lái xe',
-    location: 'Phòng Khám Đa Khoa Phước Anh',
-    price: '380.000đ',
-    badge: 'Chuẩn Bộ Y Tế',
-    image: 'https://images.unsplash.com/photo-1527613426441-4da17471b66d?auto=format&fit=crop&q=80&w=400',
-  },
-];
-
-// Medpro-style supported services in NovaCare system
+// Supported booking & platform services in NovaCare system
 const QUICK_BOOKING_SERVICES = [
   {
-    id: 'facility',
-    title: 'Đặt khám tại cơ sở',
-    subtitle: 'Lấy số thứ tự trực tuyến tại BV & PK',
+    id: 'service',
+    title: 'Đặt khám dịch vụ tại cơ sở',
+    subtitle: 'Chọn dịch vụ kỹ thuật & lấy số tiếp nhận trực tuyến',
     icon: Building2,
-    href: '/co-so-y-te',
-    badge: 'Cơ sở uy tín',
+    href: '/dat-kham-co-so?mode=service',
+    badge: 'Tại cơ sở',
     badgeColor: 'bg-emerald-50 text-emerald-800 border-emerald-200',
     iconBg: 'bg-emerald-50 text-[#0c4b39] group-hover:bg-[#0c4b39] group-hover:text-white',
   },
@@ -187,52 +149,32 @@ const QUICK_BOOKING_SERVICES = [
   {
     id: 'out-of-hours',
     title: 'Khám ngoài giờ',
-    subtitle: 'Thứ bảy & Chủ nhật · Đồng giá 270.000đ',
+    subtitle: 'Buổi tối, Thứ bảy & Chủ nhật linh hoạt',
     icon: CalendarCheck2,
     href: '/dat-kham-co-so?mode=out_of_hours',
-    badge: 'Cuối tuần',
+    badge: 'Ngoài giờ',
     badgeColor: 'bg-indigo-50 text-indigo-800 border-indigo-200',
     iconBg: 'bg-indigo-50 text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white',
   },
   {
     id: 'telehealth',
     title: 'Tư vấn video bác sĩ',
-    subtitle: 'Khám trực tuyến 1-1 không di chuyển',
+    subtitle: 'Khám trực tuyến 1-1 qua LiveKit WebRTC',
     icon: Video,
-    href: '/dich-vu/tu-van-tu-xa',
+    href: '/tu-van',
     badge: 'Khám từ xa',
     badgeColor: 'bg-cyan-50 text-cyan-800 border-cyan-200',
     iconBg: 'bg-cyan-50 text-cyan-600 group-hover:bg-cyan-600 group-hover:text-white',
   },
   {
-    id: 'testing',
-    title: 'Xét nghiệm & CĐHA',
-    subtitle: 'Xét nghiệm máu, Siêu âm, X-quang, MRI',
-    icon: FlaskConical,
-    href: '/dich-vu/chan-doan-hinh-anh',
-    badge: 'Kết quả nhanh',
-    badgeColor: 'bg-rose-50 text-rose-800 border-rose-200',
-    iconBg: 'bg-rose-50 text-rose-600 group-hover:bg-rose-600 group-hover:text-white',
-  },
-  {
-    id: 'health-package',
-    title: 'Gói khám sức khỏe',
-    subtitle: 'Tầm soát & Khám sức khỏe tổng quát',
-    icon: ShieldCheck,
-    href: '/dich-vu/goi-kham-suc-khoe',
-    badge: 'Ưu đãi 20%',
+    id: 'mobile-app',
+    title: 'Ứng dụng Android (PPG & AI)',
+    subtitle: 'Đo nhịp tim Camera PPG & sàng lọc triệu chứng AI',
+    icon: Smartphone,
+    href: '/tai-ung-dung',
+    badge: 'Tải APK',
     badgeColor: 'bg-teal-50 text-teal-800 border-teal-200',
     iconBg: 'bg-teal-50 text-teal-600 group-hover:bg-teal-600 group-hover:text-white',
-  },
-  {
-    id: 'circular-exam',
-    title: 'Khám SK thông tư',
-    subtitle: 'Giấy khám sức khỏe xin việc, lái xe',
-    icon: FileCheck,
-    href: '/dich-vu/kham-thong-tu',
-    badge: 'Chuẩn Bộ Y Tế',
-    badgeColor: 'bg-indigo-50 text-indigo-800 border-indigo-200',
-    iconBg: 'bg-indigo-50 text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white',
   },
 ];
 
@@ -251,17 +193,6 @@ export default function HomePage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCity, setSelectedCity] = useState('ALL');
   const scrollRef = useRef<HTMLDivElement>(null);
-  const packagesScrollRef = useRef<HTMLDivElement>(null);
-
-  const scrollPackages = (direction: 'left' | 'right') => {
-    if (packagesScrollRef.current) {
-      const { scrollLeft, clientWidth } = packagesScrollRef.current;
-      const scrollTo = direction === 'left'
-        ? scrollLeft - clientWidth / 2
-        : scrollLeft + clientWidth / 2;
-      packagesScrollRef.current.scrollTo({ left: scrollTo, behavior: 'smooth' });
-    }
-  };
 
   const { data: specialties = [], isLoading: loadingSpecialties } = useQuery({
     queryKey: ['featured-specialties'],
@@ -517,8 +448,8 @@ export default function HomePage() {
             </p>
           </div>
 
-          {/* 8 Feature Cards Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5">
+          {/* 6 Supported Service Cards Grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
             {QUICK_BOOKING_SERVICES.map((service) => {
               const IconComponent = service.icon;
 
@@ -820,94 +751,6 @@ export default function HomePage() {
               })}
             </div>
           )}
-        </div>
-      </section>
-
-      {/* ── 7. Gói khám sức khỏe toàn diện (Packages Carousel) ───────── */}
-      <section className="py-16 bg-[#F8FAFC] border-b border-gray-100">
-        <div className="container-custom">
-          <div className="flex flex-col lg:flex-row gap-8 items-start">
-            {/* Left Title */}
-            <div className="w-full lg:w-1/4 lg:sticky lg:top-24">
-              <div className="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-1">Chủ động phòng ngừa</div>
-              <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-secondary leading-tight tracking-tight">
-                Chương trình <br />
-                chăm sóc sức khỏe <br />
-                toàn diện
-              </h2>
-              <p className="text-gray-500 text-sm mt-4 leading-relaxed">
-                Lựa chọn đa dạng các gói khám chuyên sâu, tầm soát sức khỏe định kỳ với chi phí tối ưu dành cho cá nhân và gia đình.
-              </p>
-              <div className="flex gap-2 mt-6">
-                <button
-                  type="button"
-                  onClick={() => scrollPackages('left')}
-                  className="w-10 h-10 bg-white shadow-md border border-gray-200 rounded-full flex items-center justify-center hover:bg-emerald-50 transition cursor-pointer text-gray-700 hover:scale-105"
-                  aria-label="Cuộn trái gói khám"
-                >
-                  <ChevronLeft className="h-5 w-5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => scrollPackages('right')}
-                  className="w-10 h-10 bg-white shadow-md border border-gray-200 rounded-full flex items-center justify-center hover:bg-emerald-50 transition cursor-pointer text-gray-700 hover:scale-105"
-                  aria-label="Cuộn phải gói khám"
-                >
-                  <ChevronRight className="h-5 w-5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Right Slider */}
-            <div className="w-full lg:w-3/4 overflow-hidden relative">
-              <div
-                ref={packagesScrollRef}
-                className="flex gap-5 overflow-x-auto scrollbar-none pb-4 scroll-smooth"
-                style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-              >
-                {MOCK_PACKAGES.map((pkg) => (
-                  <Card
-                    key={pkg.id}
-                    className="min-w-[280px] max-w-[280px] hover:shadow-2xl border border-slate-200 hover:border-emerald-500/30 hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col h-[360px] bg-white rounded-3xl flex-shrink-0 group"
-                  >
-                    <div className="h-36 w-full relative overflow-hidden bg-gray-100 flex-shrink-0">
-                      <img
-                        src={pkg.image}
-                        alt={pkg.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
-                      <div className="absolute top-3 left-3 bg-white/95 backdrop-blur-md px-2.5 py-0.5 rounded-full text-[10px] font-extrabold text-emerald-800 shadow-xs">
-                        {pkg.badge}
-                      </div>
-                    </div>
-                    <div className="p-4 bg-gradient-to-br from-[#0c4b39] via-[#093d2e] to-[#052219] border-t border-white/10 flex-1 flex flex-col justify-between text-white">
-                      <div>
-                        <h3 className="font-extrabold text-sm leading-snug line-clamp-2 h-10 group-hover:text-emerald-300 transition-colors">
-                          {pkg.title}
-                        </h3>
-                        <div className="flex items-start gap-1.5 text-xs text-white/70 mt-2">
-                          <Building className="h-3.5 w-3.5 shrink-0 text-emerald-300/80 mt-0.5" />
-                          <span className="line-clamp-2 leading-relaxed">{pkg.location}</span>
-                        </div>
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-1.5 text-base font-black text-emerald-300 mt-2">
-                          <Tag className="h-4 w-4 text-emerald-300" />
-                          <span>{pkg.price}</span>
-                        </div>
-                        <Link
-                          href="/dat-kham-co-so?mode=service"
-                          className="block w-full text-center py-2.5 bg-gradient-to-r from-emerald-400 to-teal-300 hover:from-emerald-300 hover:to-teal-200 text-[#0c4b39] font-black rounded-xl text-xs uppercase tracking-wider mt-3 transition duration-200 shadow-md cursor-pointer"
-                        >
-                          Đặt khám ngay
-                        </Link>
-                      </div>
-                    </div>
-                  </Card>
-                ))}
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 

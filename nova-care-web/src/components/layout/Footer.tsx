@@ -64,18 +64,17 @@ export function Footer() {
             <h4 className="text-white font-bold text-sm mb-4">Danh mục chính</h4>
             <ul className="space-y-2.5 text-xs">
               <li><Link href="/co-so-y-te" className="hover:text-[#66FF33] transition">Cơ sở y tế liên kết</Link></li>
-              <li><Link href="/dich-vu" className="hover:text-[#66FF33] transition">Dịch vụ y tế toàn diện</Link></li>
               <li><Link href="/bac-si" className="hover:text-[#66FF33] transition">Đặt khám theo Bác sĩ</Link></li>
               <li><Link href="/chuyen-khoa" className="hover:text-[#66FF33] transition">Đặt khám theo Chuyên khoa</Link></li>
-              <li><Link href="/doanh-nghiep" className="hover:text-[#66FF33] transition font-bold text-[#66FF33]">Khám sức khỏe Doanh nghiệp</Link></li>
+              <li><Link href="/dat-kham-co-so?mode=service" className="hover:text-[#66FF33] transition">Đặt khám dịch vụ &amp; ngoài giờ</Link></li>
+              <li><Link href="/tu-van" className="hover:text-[#66FF33] transition font-bold text-[#66FF33]">Tư vấn video trực tuyến</Link></li>
             </ul>
           </div>
 
           {/* Tin tức & Hướng dẫn */}
           <div>
-            <h4 className="text-white font-bold text-sm mb-4">Thông tin & Hướng dẫn</h4>
+            <h4 className="text-white font-bold text-sm mb-4">Thông tin &amp; Hướng dẫn</h4>
             <ul className="space-y-2.5 text-xs">
-              <li><Link href="/tin-tuc" className="hover:text-[#66FF33] transition">Tin tức & Sức khỏe</Link></li>
               <li><Link href="/huong-dan" className="hover:text-[#66FF33] transition">Hướng dẫn đặt lịch khám</Link></li>
               <li><Link href="/tai-ung-dung" className="hover:text-[#66FF33] transition font-bold text-[#66FF33]">Tải ứng dụng Android (APK)</Link></li>
               <li><Link href="/cau-hoi-thuong-gap" className="hover:text-[#66FF33] transition">Câu hỏi thường gặp (FAQ)</Link></li>

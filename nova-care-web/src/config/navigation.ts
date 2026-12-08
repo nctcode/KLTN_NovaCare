@@ -70,146 +70,40 @@ export const MAIN_NAVIGATION: NavParentItem[] = [
     ]
   },
   {
-    id: 'dich-vu-y-te',
-    title: 'Dịch vụ y tế',
-    href: '/dich-vu',
-    isMega: true,
-    megaColumns: [
-      {
-        categoryTitle: 'ĐẶT LỊCH KHÁM BỆNH',
-        items: [
-          {
-            title: 'Đặt khám tại cơ sở',
-            href: '/co-so-y-te',
-            iconName: 'Building2'
-          },
-          {
-            title: 'Đặt khám chuyên khoa',
-            href: '/chuyen-khoa',
-            iconName: 'Sparkles'
-          },
-          {
-            title: 'Gọi video với bác sĩ',
-            href: '/dich-vu/tu-van-tu-xa',
-            iconName: 'Video'
-          },
-          {
-            title: 'Đặt khám ngoài giờ',
-            href: '/dat-kham-co-so?mode=out_of_hours',
-            iconName: 'Activity'
-          },
-          {
-            title: 'Đặt khám theo bác sĩ',
-            href: '/bac-si',
-            iconName: 'UserCheck',
-            badge: 'HOT',
-            badgeType: 'hot'
-          }
-        ]
-      },
-      {
-        categoryTitle: 'XÉT NGHIỆM & CHẨN ĐOÁN',
-        items: [
-          {
-            title: 'Đặt lịch xét nghiệm',
-            href: '/dich-vu/xet-nghiem',
-            iconName: 'Microscope'
-          },
-          {
-            title: 'Đặt lịch Chụp phim & Nội soi',
-            href: '/dich-vu/chan-doan-hinh-anh',
-            iconName: 'Activity'
-          }
-        ]
-      },
-      {
-        categoryTitle: 'KHÁM SỨC KHỎE & DỰ PHÒNG',
-        items: [
-          {
-            title: 'Khám doanh nghiệp',
-            href: '/doanh-nghiep',
-            iconName: 'Building'
-          },
-          {
-            title: 'Gói khám sức khỏe',
-            href: '/dich-vu/goi-kham-suc-khoe',
-            iconName: 'ShieldCheck'
-          },
-          {
-            title: 'Đặt lịch tiêm chủng',
-            href: '/dich-vu/tiem-chung',
-            badge: 'MỚI',
-            badgeType: 'new',
-            iconName: 'Sparkles'
-          },
-          {
-            title: 'Khám sức khỏe thông tư',
-            href: '/dich-vu/kham-thong-tu',
-            iconName: 'FileText'
-          },
-          {
-            title: 'Khám Tạo Hình Thẩm Mỹ',
-            href: '/dich-vu/tham-my',
-            iconName: 'Award'
-          }
-        ]
-      },
-      {
-        categoryTitle: 'CHĂM SÓC & TIỆN ÍCH',
-        items: [
-          {
-            title: 'Giúp việc cá nhân',
-            href: '/dich-vu/giup-viec',
-            iconName: 'HeartHandshake'
-          },
-          {
-            title: 'Y tế tại nhà',
-            href: '/dich-vu/kham-tai-nha',
-            iconName: 'Home'
-          },
-          {
-            title: 'Mua thuốc tại An Khang',
-            href: '/dich-vu/nha-thuoc',
-            iconName: 'LayoutGrid'
-          }
-        ]
-      }
-    ]
-  },
-  {
-    id: 'kham-doanh-nghiep',
-    title: 'Khám sức khỏe doanh nghiệp',
-    href: '/doanh-nghiep',
-    badge: 'HOT',
-  },
-  {
-    id: 'tin-tuc',
-    title: 'Tin tức',
-    href: '/tin-tuc',
+    id: 'dat-kham',
+    title: 'Đặt khám',
+    href: '/co-so-y-te',
     subItems: [
       {
-        title: 'Tin tức y tế & Sự kiện',
-        description: 'Cập nhật tin tức y học, chính sách bảo hiểm và y tế mới nhất',
-        href: '/tin-tuc?category=y-te',
-        iconName: 'Newspaper',
+        title: 'Đặt khám theo bác sĩ',
+        description: 'Tìm bác sĩ chuyên khoa giỏi và chọn khung giờ phù hợp',
+        href: '/bac-si',
+        iconName: 'UserCheck',
+        badge: 'HOT',
       },
       {
-        title: 'Y học thường thức & Sống khỏe',
-        description: 'Cẩm nang dinh dưỡng, tập luyện và phòng chống bệnh tật',
-        href: '/tin-tuc?category=y-hoc-thuong-thuc',
-        iconName: 'HeartHandshake',
+        title: 'Đặt khám chuyên khoa',
+        description: 'Lựa chọn nhanh hơn 30+ chuyên khoa thăm khám chuẩn hóa',
+        href: '/chuyen-khoa',
+        iconName: 'Sparkles',
       },
       {
-        title: 'Góc chuyên gia & Bác sĩ',
-        description: 'Bài viết chuyên sâu và tư vấn chuyên môn từ các bác sĩ',
-        href: '/tin-tuc?category=goc-chuyen-gia',
-        iconName: 'Award',
+        title: 'Đặt khám dịch vụ tại cơ sở',
+        description: 'Đặt lịch dịch vụ y tế & lấy số tiếp nhận tự động',
+        href: '/dat-kham-co-so?mode=service',
+        iconName: 'Building2',
       },
       {
-        title: 'Tất cả bài viết',
-        description: 'Khám phá toàn bộ kho tri thức y tế và chăm sóc sức khỏe',
-        href: '/tin-tuc',
-        iconName: 'BookOpen',
+        title: 'Đặt khám ngoài giờ',
+        description: 'Thăm khám linh hoạt buổi tối, Thứ Bảy và Chủ Nhật',
+        href: '/dat-kham-co-so?mode=out_of_hours',
+        iconName: 'Activity',
+      },
+      {
+        title: 'Tư vấn video với bác sĩ',
+        description: 'Khám trực tuyến 1-1 qua LiveKit WebRTC & chia sẻ bệnh án',
+        href: '/tu-van',
+        iconName: 'Video',
       }
     ]
   },
