@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.kltn_novacare.data.model.CreateHealthShareRequest
 import com.example.kltn_novacare.data.model.HealthShare
+import com.example.kltn_novacare.data.model.Hospital
 import com.example.kltn_novacare.data.repository.HealthShareRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,9 +14,24 @@ import kotlinx.coroutines.launch
 class HealthShareViewModel(private val repository: HealthShareRepository = HealthShareRepository()) : ViewModel() {
     private val _shares = MutableStateFlow<NetworkState<List<HealthShare>>>(NetworkState.Idle)
     val shares = _shares.asStateFlow()
+    private val _hospitals = MutableStateFlow<NetworkState<List<Hospital>>>(NetworkState.Idle)
+    val hospitals = _hospitals.asStateFlow()
     private val _operation = MutableStateFlow<NetworkState<Unit>>(NetworkState.Idle)
     val operation = _operation.asStateFlow()
     private var loadJob: Job? = null
+    private var hospitalsJob: Job? = null
+
+    fun loadHospitals(force: Boolean = false) {
+        if (!force && (_hospitals.value is NetworkState.Success || _hospitals.value is NetworkState.Loading)) return
+        hospitalsJob?.cancel()
+        hospitalsJob = viewModelScope.launch {
+            _hospitals.value = NetworkState.Loading
+            repository.getHospitals().fold(
+                onSuccess = { _hospitals.value = NetworkState.Success(it) },
+                onFailure = { _hospitals.value = NetworkState.Error(it.message ?: "Không thể tải danh sách cơ sở y tế") }
+            )
+        }
+    }
 
     fun loadShares() {
         loadJob?.cancel()
