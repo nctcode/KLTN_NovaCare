@@ -529,16 +529,25 @@ export default function ElectronicHealthRecordPage() {
       if (!cleanHosp) cleanHosp = 'Cơ sở y tế đích NovaCare';
 
       const cleanDoctor = log.user?.fullName || 'Tài khoản cơ sở y tế';
+      const count = log.newValue?.encounterCount ?? log.newValue?.encounterIds?.length ?? 0;
+      const isHisPortal = log.newValue?.source === 'HIS_PORTAL';
+      const note = log.newValue?.shareToken
+        ? `Mã chia sẻ: ${log.newValue.shareToken}`
+        : isHisPortal
+          ? `Tra cứu HIS (${log.newValue?.method || 'MPI'})`
+          : log.newValue?.consentId
+            ? `Consent: ${log.newValue.consentId.slice(0, 8).toUpperCase()}`
+            : undefined;
 
       return {
         id: log.id,
         timestamp: formattedDate,
         hospitalName: cleanHosp,
         doctorName: cleanDoctor,
-        purpose: 'Tiếp nhận và khám chữa bệnh theo lịch hẹn',
-        accessedData: `${log.newValue?.encounterIds?.length || 0} hồ sơ trong phạm vi đã cấp quyền`,
+        purpose: log.newValue?.purpose || 'Tiếp nhận và khám chữa bệnh theo lịch hẹn',
+        accessedData: `${count} hồ sơ trong phạm vi đã cấp quyền`,
         status: 'SUCCESS' as const,
-        note: log.newValue?.consentId ? `Consent: ${log.newValue.consentId.slice(0, 8).toUpperCase()}` : undefined,
+        note,
       };
     });
   }, [rawServerAuditLogs]);

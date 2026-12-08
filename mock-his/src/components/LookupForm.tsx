@@ -170,7 +170,7 @@ export function LookupForm({ isLoading, onSearch, errorMessage, onClearError }: 
           {/* Mã định danh / CCCD */}
           <div className="space-y-1.5">
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
-              Mã Định Danh Sổ Y Tế / Số CCCD <span className="text-rose-500">*</span>
+              Mã Định Danh Y Tế / CCCD / Mã Chia Sẻ <span className="text-rose-500">*</span>
             </label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
@@ -183,13 +183,13 @@ export function LookupForm({ isLoading, onSearch, errorMessage, onClearError }: 
                   setQuery(e.target.value);
                   if (localError) setLocalError(null);
                 }}
-                placeholder="VD: NOVA-079088012345 hoặc 079088012345"
+                placeholder="VD: NOVA-079088012345, CCCD hoặc NC-XXXX-XXXX"
                 disabled={isLoading}
                 className="w-full pl-9 pr-3 py-2 text-sm font-mono uppercase bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-slate-100 disabled:cursor-not-allowed tracking-wider font-semibold placeholder:font-normal placeholder:tracking-normal"
                 required
               />
             </div>
-            <span className="text-[11px] text-slate-500">Mã trên Sổ sức khỏe điện tử NovaCare hoặc 12 số CCCD</span>
+            <span className="text-[11px] text-slate-500">Mã trên Sổ sức khỏe điện tử (NOVA-...), 12 số CCCD hoặc Mã chia sẻ tạm thời (NC-...)</span>
           </div>
 
           {/* Mã PIN */}
@@ -223,7 +223,7 @@ export function LookupForm({ isLoading, onSearch, errorMessage, onClearError }: 
                 {showPin ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
-            <span className="text-[11px] text-slate-500">Mã PIN xác thực bảo vệ bệnh án (Mặc định: 123456)</span>
+            <span className="text-[11px] text-slate-500">Mã PIN bảo mật hồ sơ (mặc định 123456) hoặc PIN của Mã chia sẻ</span>
           </div>
         </div>
 

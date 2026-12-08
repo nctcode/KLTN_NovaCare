@@ -126,12 +126,13 @@ export class InteroperabilityPortalService {
       });
     }
 
-    // 4. Fallback: Hỗ trợ mã chia sẻ tạm thời cũ NC-XXXX-XXXX nếu có
-    if (!patientProfile && (upperCleaned.startsWith('NC-') || upperCleaned.length <= 10)) {
+    // 4. Fallback: Hỗ trợ mã chia sẻ tạm thời NC-XXXX-XXXX
+    if (!patientProfile && (upperCleaned.startsWith('NC-') || upperCleaned.length <= 16)) {
       shareRecord = await this.prisma.medicalPassportShare.findFirst({
         where: {
           OR: [
             { shareToken: rawQuery },
+            { shareToken: cleaned },
             { shareToken: upperCleaned },
             { id: rawQuery },
           ],
@@ -169,9 +170,19 @@ export class InteroperabilityPortalService {
       throw new NotFoundException(`Không tìm thấy hồ sơ người bệnh với mã tra cứu: ${rawQuery}`);
     }
 
-    // 5. Xác thực Mã PIN bảo mật cá nhân của người bệnh
+    // 5. Xác thực Mã PIN: nếu tra cứu qua Mã chia sẻ thì dùng PIN của mã chia sẻ, ngược lại dùng PIN hồ sơ bệnh nhân
     const inputPin = (dto.pin || '').trim();
-    if (patientProfile.securityPin) {
+    if (lookupType === 'SHARE_CODE' && shareRecord) {
+      if (shareRecord.pinCode) {
+        if (!inputPin || inputPin !== shareRecord.pinCode.trim()) {
+          throw new ForbiddenException(
+            inputPin
+              ? 'Mã PIN của mã chia sẻ không chính xác. Vui lòng hỏi lại người bệnh.'
+              : 'Mã chia sẻ này yêu cầu nhập mã PIN để mở khóa tra cứu.'
+          );
+        }
+      }
+    } else if (patientProfile.securityPin) {
       if (!inputPin || inputPin !== patientProfile.securityPin.trim()) {
         throw new ForbiddenException(
           inputPin
@@ -223,8 +234,8 @@ export class InteroperabilityPortalService {
       },
     });
 
-    // NẾU NGƯỜI BỆNH CHƯA CẤP QUYỀN VÀ KHÔNG CÓ HỒ SƠ NỘI BỘ -> CHẶN TRUY CẬP THEO QUY ĐỊNH BẢO MẬT
-    if (validConsents.length === 0 && internalEncounterCount === 0) {
+    // NẾU NGƯỜI BỆNH CHƯA CẤP QUYỀN, KHÔNG CÓ HỒ SƠ NỘI BỘ VÀ KHÔNG DÙNG MÃ CHIA SẺ HỢP LỆ -> CHẶN TRUY CẬP
+    if (lookupType !== 'SHARE_CODE' && validConsents.length === 0 && internalEncounterCount === 0) {
       throw new ForbiddenException(
         `Người bệnh chưa cấp quyền chia sẻ hồ sơ bệnh án cho ${hospitalName} khi đặt khám, hoặc quyền chia sẻ đã hết hiệu lực / bị thu hồi.`
       );
@@ -234,6 +245,60 @@ export class InteroperabilityPortalService {
     const allowedEncounterIds = new Set<string>();
     const allowedSections = new Set<string>();
     const grantedSourceHospitals: Array<{ id: string; name: string }> = [];
+
+    if (lookupType === 'SHARE_CODE' && shareRecord) {
+      const targetScope = (shareRecord.sharedWith || '').trim();
+      if (targetScope && !/(bất kỳ|any|tất cả)/i.test(targetScope)) {
+        const normReqHosp = hospitalName.toLowerCase();
+        const normTarget = targetScope.toLowerCase();
+        if (!normReqHosp.includes(normTarget) && !normTarget.includes(normReqHosp)) {
+          throw new ForbiddenException(`Mã chia sẻ này chỉ cấp quyền cho ${targetScope}.`);
+        }
+      }
+
+      const sharedEncounters = await this.prisma.medicalEncounter.findMany({
+        where: { patientProfileId: patientProfile.id },
+        select: { id: true, hospital: { select: { id: true, name: true } } },
+      });
+      sharedEncounters.forEach((enc) => {
+        allowedEncounterIds.add(enc.id);
+        if (enc.hospital && !grantedSourceHospitals.some((h) => h.id === enc.hospital.id)) {
+          grantedSourceHospitals.push({ id: enc.hospital.id, name: enc.hospital.name });
+        }
+      });
+
+      const rawSections: string[] = Array.isArray(shareRecord.allowedSections)
+        ? shareRecord.allowedSections
+        : [];
+      for (const rawSec of rawSections) {
+        const s = String(rawSec || '').trim().toLowerCase();
+        if (
+          s === 'summary' ||
+          s === 'encounters' ||
+          s.includes('lần khám') ||
+          s.includes('hành chính') ||
+          s.includes('kết quả khám') ||
+          s.includes('tái khám')
+        ) {
+          allowedSections.add('SUMMARY');
+        }
+        if (s === 'diagnoses' || s.includes('chẩn đoán')) {
+          allowedSections.add('DIAGNOSES');
+        }
+        if (s === 'observations' || s.includes('cận lâm sàng') || s.includes('sinh hiệu') || s.includes('xét nghiệm')) {
+          allowedSections.add('OBSERVATIONS');
+        }
+        if (s === 'prescriptions' || s.includes('đơn thuốc') || s.includes('điều trị')) {
+          allowedSections.add('PRESCRIPTIONS');
+        }
+      }
+      if (allowedSections.size === 0) {
+        allowedSections.add('SUMMARY');
+        allowedSections.add('DIAGNOSES');
+        allowedSections.add('OBSERVATIONS');
+        allowedSections.add('PRESCRIPTIONS');
+      }
+    }
 
     // Nạp phạm vi từ các Consent hợp lệ
     validConsents.forEach((consent) => {
@@ -285,32 +350,45 @@ export class InteroperabilityPortalService {
       });
     }
 
-    let defaultShare = passport.shares.find((s) => s.shareToken.startsWith('NC-AUDIT-'));
-    if (!defaultShare) {
-      defaultShare = await this.prisma.medicalPassportShare.create({
-        data: {
-          passportId: passport.id,
-          shareToken: `NC-AUDIT-${patientProfile.identityNumber || Math.floor(1000 + Math.random() * 9000)}`,
-          qrCode: crypto.createHash('sha256').update(patientProfile.id + Date.now().toString()).digest('hex'),
-          validUntil: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
-          sharedWith: `${doctorName} · ${hospitalName}`,
-          allowedSections: ['summary', 'diagnoses', 'prescriptions', 'observations', 'encounters'],
-        },
-      });
-    } else {
+    let targetShareId: string;
+    if (lookupType === 'SHARE_CODE' && shareRecord) {
       await this.prisma.medicalPassportShare.update({
-        where: { id: defaultShare.id },
+        where: { id: shareRecord.id },
         data: {
-          sharedWith: `${doctorName} · ${hospitalName}`,
           lastAccessedAt: new Date(),
           accessCount: { increment: 1 },
         },
       });
+      targetShareId = shareRecord.id;
+    } else {
+      let defaultShare = passport.shares.find((s) => s.shareToken.startsWith('NC-AUDIT-'));
+      if (!defaultShare) {
+        defaultShare = await this.prisma.medicalPassportShare.create({
+          data: {
+            passportId: passport.id,
+            shareToken: `NC-AUDIT-${patientProfile.identityNumber || Math.floor(1000 + Math.random() * 9000)}`,
+            qrCode: crypto.createHash('sha256').update(patientProfile.id + Date.now().toString()).digest('hex'),
+            validUntil: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
+            sharedWith: `${doctorName} · ${hospitalName}`,
+            allowedSections: ['summary', 'diagnoses', 'prescriptions', 'observations', 'encounters'],
+          },
+        });
+      } else {
+        await this.prisma.medicalPassportShare.update({
+          where: { id: defaultShare.id },
+          data: {
+            sharedWith: `${doctorName} · ${hospitalName}`,
+            lastAccessedAt: new Date(),
+            accessCount: { increment: 1 },
+          },
+        });
+      }
+      targetShareId = defaultShare.id;
     }
 
     latestLogRecord = await this.prisma.medicalPassportAccessLog.create({
       data: {
-        shareId: defaultShare.id,
+        shareId: targetShareId,
         ipAddress,
         userAgent: JSON.stringify({
           hospitalId: dto.hospitalId,
@@ -321,9 +399,11 @@ export class InteroperabilityPortalService {
           method: lookupType,
           status: 'SUCCESS',
           query: rawQuery,
+          patientProfileId: patientProfile.id,
           patientName: patientProfile.fullName,
           patientCode: patientProfile.patientCode,
           identityNumber: patientProfile.identityNumber,
+          encounterIds: Array.from(allowedEncounterIds),
           scopeEncounterIdsCount: allowedEncounterIds.size,
           scopeSections: Array.from(allowedSections),
           grantedSourceHospitals: grantedSourceHospitals.map((h) => h.name),
@@ -698,7 +778,7 @@ export class InteroperabilityPortalService {
         lastEncounterDate: encounters.length > 0 ? encounters[0].encounterDate : null,
       },
       consentScope: {
-        hasConsent: validConsents.length > 0,
+        hasConsent: validConsents.length > 0 || Boolean(shareRecord),
         isInternalHospital: internalEncounterCount > 0,
         grantedSourceHospitals,
         allowedSections: Array.from(allowedSections),

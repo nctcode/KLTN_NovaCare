@@ -95,17 +95,77 @@ export class ConsentService {
   }
 
   async getSharedAccessLogs(userId: string, patientProfileId: string) {
-    await this.assertProfileOwner(userId, patientProfileId);
-    return this.prisma.auditLog.findMany({
-      where: { action: 'INTEROPERABILITY_RECORD_VIEWED', entityType: 'PatientProfile', entityId: patientProfileId },
-      select: {
-        id: true,
-        createdAt: true,
-        newValue: true,
-        user: { select: { fullName: true, hospital: { select: { id: true, name: true } } } },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+    const profile = await this.assertProfileOwner(userId, patientProfileId);
+    const [auditLogs, passportLogs] = await Promise.all([
+      this.prisma.auditLog.findMany({
+        where: { action: 'INTEROPERABILITY_RECORD_VIEWED', entityType: 'PatientProfile', entityId: patientProfileId },
+        select: {
+          id: true,
+          createdAt: true,
+          newValue: true,
+          user: { select: { fullName: true, hospital: { select: { id: true, name: true } } } },
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.medicalPassportAccessLog.findMany({
+        where: { share: { medicalPassport: { userId: profile.userId } } },
+        include: { share: { select: { id: true, shareToken: true, sharedWith: true } } },
+        orderBy: { accessedAt: 'desc' },
+        take: 50,
+      }),
+    ]);
+
+    const mappedPassportLogs = passportLogs
+      .map((log) => {
+        let meta: Record<string, any> = {};
+        if (log.userAgent && log.userAgent.startsWith('{')) {
+          try {
+            meta = JSON.parse(log.userAgent);
+          } catch {
+            meta = {};
+          }
+        }
+        return { log, meta };
+      })
+      .filter(({ meta }) => {
+        if (meta.patientProfileId) return meta.patientProfileId === profile.id;
+        if (meta.patientCode && profile.patientCode) return meta.patientCode === profile.patientCode;
+        if (meta.identityNumber && profile.identityNumber) return meta.identityNumber === profile.identityNumber;
+        return Boolean(profile.isDefault);
+      })
+      .map(({ log, meta }) => {
+        const shareHospital =
+          log.share?.sharedWith && !/bất kỳ|any|tất cả/i.test(log.share.sharedWith)
+            ? log.share.sharedWith
+            : undefined;
+        return {
+          id: log.id,
+          createdAt: log.accessedAt,
+          newValue: {
+            consentId: null,
+            sourceHospitalId: null,
+            targetHospitalId: meta.hospitalId || null,
+            encounterIds: Array.isArray(meta.encounterIds) ? meta.encounterIds : [],
+            encounterCount:
+              typeof meta.scopeEncounterIdsCount === 'number' ? meta.scopeEncounterIdsCount : undefined,
+            purpose: meta.purpose || 'Hội chẩn liên viện & Tiếp nhận điều trị',
+            method: meta.method || 'MPI',
+            shareToken: log.share?.shareToken?.startsWith('NC-AUDIT-') ? undefined : log.share?.shareToken,
+            source: 'HIS_PORTAL',
+          },
+          user: {
+            fullName: meta.doctorName || 'BS. Tiếp nhận điều trị',
+            hospital: {
+              id: meta.hospitalId || null,
+              name: meta.hospitalName || shareHospital || 'Bệnh viện liên kết NovaCare',
+            },
+          },
+        };
+      });
+
+    return [...auditLogs, ...mappedPassportLogs].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    );
   }
 
   async grantConsent(userId: string, consentId: string): Promise<PatientConsent> {
@@ -135,8 +195,18 @@ export class ConsentService {
   }
 
   private async assertProfileOwner(userId: string, patientProfileId: string) {
-    const profile = await this.prisma.patientProfile.findFirst({ where: { id: patientProfileId, deletedAt: null } });
+    const profile = await this.prisma.patientProfile.findFirst({
+      where: { id: patientProfileId, deletedAt: null },
+      select: {
+        id: true,
+        userId: true,
+        patientCode: true,
+        identityNumber: true,
+        isDefault: true,
+      },
+    });
     if (!profile) throw new NotFoundException('Hồ sơ bệnh nhân không tồn tại');
     if (profile.userId !== userId) throw new ForbiddenException('Bạn không có quyền xem hồ sơ này');
+    return profile;
   }
 }
