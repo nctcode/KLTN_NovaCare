@@ -5,9 +5,7 @@ on:
     branches: [develop]
     paths:
       - 'mobile/**'
-  push:
-    tags:
-      - 'v*'
+      - '.github/workflows/cd-mobile-apk.yml'
   workflow_dispatch:
     inputs:
       version_label:
@@ -43,6 +41,7 @@ jobs:
 
       - name: Prepare Gradle config for Linux CI runner
         run: |
+          sed -i 's/\r$//' mobile/gradlew mobile/gradle.properties mobile/gradle/gradle-daemon-jvm.properties
           sed -i '/^org\.gradle\.java\.home=/d;/^org\.gradle\.java\.installations\./d' mobile/gradle.properties
           sed -i '/^toolchainVendor=/d' mobile/gradle/gradle-daemon-jvm.properties
           chmod +x mobile/gradlew
