@@ -275,7 +275,7 @@ export class PartnerRequestsService {
           email: null,
           logoUrl: '/hospital-default-logo.svg',
           status: PartnershipStatus.ACTIVE,
-          isActive: true,
+          isActive: false,
           source: DataSource.MANUAL,
           description: `Cơ sở y tế hợp tác phát triển cùng NovaCare (${request.specialty || ''})`.trim(),
         },

@@ -30,7 +30,7 @@ export class HospitalsService {
 
   async findOne(id: string): Promise<Hospital> {
     const hospital = await this.prisma.hospital.findFirst({
-      where: { id, deletedAt: null },
+      where: { id, isActive: true, deletedAt: null },
       include: {
         branches: {
           where: { isActive: true, deletedAt: null },

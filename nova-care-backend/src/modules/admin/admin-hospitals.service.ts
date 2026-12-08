@@ -282,6 +282,11 @@ export class AdminHospitalsService {
   async update(id: string, data: any, adminUserId?: string, ipAddress?: string, userAgent?: string) {
     const { specialtyIds, mapEmbedUrl, coverImage, ...updatePayload } = data || {};
 
+    // Ngừng hợp tác phải đồng thời ngừng xuất hiện trên giao diện công khai.
+    if (updatePayload.status === 'TERMINATED') {
+      updatePayload.isActive = false;
+    }
+
     if (coverImage && !updatePayload.coverImageUrl) {
       updatePayload.coverImageUrl = coverImage;
     }

@@ -198,8 +198,10 @@ export default function AdminEditHospitalPage({ params }: PageProps) {
   const validate = () => {
     const errs: Record<string, string> = {};
     if (!formData.name.trim()) errs.name = 'Vui lòng nhập tên bệnh viện';
-    if (!formData.hotline.trim() && !formData.phone.trim()) errs.hotline = 'Vui lòng nhập số hotline liên hệ';
-    if (!formData.address.trim()) errs.address = 'Vui lòng nhập địa chỉ trụ sở chính';
+    if (formData.isActive) {
+      if (!formData.hotline.trim() && !formData.phone.trim()) errs.hotline = 'Vui lòng nhập số hotline liên hệ';
+      if (!formData.address.trim()) errs.address = 'Vui lòng nhập địa chỉ trụ sở chính';
+    }
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };

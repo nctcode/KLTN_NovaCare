@@ -119,7 +119,7 @@ export function CreateHospitalDialog({
       nextErrors.name = 'Vui lòng nhập tên bệnh viện.';
     }
 
-    if (currentStep === 2) {
+    if (currentStep === 2 && formData.isActive) {
       if (!formData.hotline.trim() && !formData.phone.trim()) {
         nextErrors.hotline = 'Vui lòng nhập hotline hoặc số điện thoại.';
       }
