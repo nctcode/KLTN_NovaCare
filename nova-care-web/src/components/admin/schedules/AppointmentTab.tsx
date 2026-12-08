@@ -38,9 +38,12 @@ import { toast } from 'sonner';
 
 const STATUS_MAP: Record<string, { label: string; styleDark: string; styleLight: string }> = {
   PENDING: { label: 'Chờ xác nhận', styleDark: 'bg-amber-950/40 text-amber-400 border-amber-800/60', styleLight: 'bg-amber-50 text-amber-700 border-amber-200' },
+  AWAITING_PAYMENT: { label: 'Chờ thanh toán', styleDark: 'bg-orange-950/40 text-orange-400 border-orange-800/60', styleLight: 'bg-orange-50 text-orange-700 border-orange-200' },
   CONFIRMED: { label: 'Đã xác nhận', styleDark: 'bg-blue-950/40 text-blue-400 border-blue-800/60', styleLight: 'bg-blue-50 text-blue-700 border-blue-200' },
+  PAID: { label: 'Đã thanh toán', styleDark: 'bg-purple-950/40 text-purple-400 border-purple-800/60', styleLight: 'bg-purple-50 text-purple-700 border-purple-200' },
   COMPLETED: { label: 'Hoàn thành khám', styleDark: 'bg-emerald-950/40 text-emerald-400 border-emerald-800/60', styleLight: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
   CANCELLED: { label: 'Đã hủy', styleDark: 'bg-rose-950/40 text-rose-400 border-rose-800/60', styleLight: 'bg-rose-50 text-rose-700 border-rose-200' },
+  EXPIRED: { label: 'Quá hạn', styleDark: 'bg-slate-800 text-slate-400 border-slate-700', styleLight: 'bg-slate-100 text-slate-600 border-slate-200' },
   NO_SHOW: { label: 'Vắng mặt', styleDark: 'bg-rose-950/40 text-rose-400 border-rose-800/60', styleLight: 'bg-rose-50 text-rose-700 border-rose-200' },
   FAILED: { label: 'Thất bại', styleDark: 'bg-rose-950/40 text-rose-400 border-rose-800/60', styleLight: 'bg-rose-50 text-rose-700 border-rose-200' },
   REFUNDED: { label: 'Đã hoàn tiền', styleDark: 'bg-amber-950/40 text-amber-400 border-amber-800/60', styleLight: 'bg-amber-50 text-amber-700 border-amber-200' },
@@ -420,10 +423,13 @@ export function AppointmentTab({ initialMode = 'all', pageTitle, pageSubtitle }:
               }`}
           >
             <option value="">Trạng thái (Tất cả)</option>
+            <option value="AWAITING_PAYMENT">Chờ thanh toán</option>
             <option value="PENDING">Chờ xác nhận</option>
             <option value="CONFIRMED">Đã xác nhận</option>
+            <option value="PAID">Đã thanh toán</option>
             <option value="COMPLETED">Hoàn thành khám</option>
             <option value="CANCELLED">Đã hủy</option>
+            <option value="EXPIRED">Quá hạn</option>
             <option value="NO_SHOW">Vắng mặt</option>
             <option value="OVERDUE">Quá giờ — chưa tiếp nhận</option>
           </select>
@@ -576,22 +582,30 @@ export function AppointmentTab({ initialMode = 'all', pageTitle, pageSubtitle }:
 
                           {/* Payment status: independent from appointment status */}
                           <td className="py-2.5 px-3 text-center align-middle whitespace-nowrap">
-                            <span className={`inline-block px-2 py-0.5 rounded text-[11px] font-medium border ${
-                              (appt.paymentStatus || appt.payment?.status || (appt.status === 'COMPLETED' ? 'PAID' : 'PENDING')) === 'PAID'
-                                ? (isLight ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-emerald-950/40 text-emerald-400 border-emerald-800')
-                              : (appt.paymentStatus || appt.payment?.status) === 'FAILED'
-                                  ? (isLight ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-rose-950/40 text-rose-400 border-rose-800')
-                                  : (isLight ? 'bg-slate-50 text-slate-600 border-slate-200' : 'bg-slate-900 text-slate-400 border-slate-700')
-                            }`}>
-                              {(appt.paymentStatus || appt.payment?.status || (appt.status === 'COMPLETED' ? 'PAID' : 'PENDING')) === 'PAID' ? 'Đã thanh toán' : (appt.paymentStatus || appt.payment?.status) === 'FAILED' ? 'Thất bại' : (appt.paymentStatus || appt.payment?.status) === 'REFUNDED' ? 'Đã hoàn tiền' : 'Chưa thanh toán'}
-                            </span>
+                            {(() => {
+                              const payStatus =
+                                appt.paymentStatus ||
+                                appt.payment?.status ||
+                                (appt.status === 'PAID' || appt.status === 'COMPLETED' ? 'PAID' : 'PENDING');
+                              return (
+                                <span className={`inline-block px-2 py-0.5 rounded text-[11px] font-medium border ${
+                                  payStatus === 'PAID'
+                                    ? (isLight ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-emerald-950/40 text-emerald-400 border-emerald-800')
+                                    : payStatus === 'FAILED'
+                                      ? (isLight ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-rose-950/40 text-rose-400 border-rose-800')
+                                      : (isLight ? 'bg-slate-50 text-slate-600 border-slate-200' : 'bg-slate-900 text-slate-400 border-slate-700')
+                                }`}>
+                                  {payStatus === 'PAID' ? 'Đã thanh toán' : payStatus === 'FAILED' ? 'Thất bại' : payStatus === 'REFUNDED' ? 'Đã hoàn tiền' : 'Chưa thanh toán'}
+                                </span>
+                              );
+                            })()}
                           </td>
 
                           {/* Actions */}
                           <td className="py-2.5 px-3 text-right align-middle whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                             <div className="flex items-center justify-end gap-1.5">
-                              {/* PENDING: Confirm / Cancel */}
-                              {isHospitalAdmin && appt.status === 'PENDING' && (
+                              {/* PENDING / AWAITING_PAYMENT: Confirm / Cancel */}
+                              {isHospitalAdmin && ['PENDING', 'AWAITING_PAYMENT'].includes(appt.status) && (
                                 <>
                                   <Button
                                     variant="outline"
@@ -614,8 +628,8 @@ export function AppointmentTab({ initialMode = 'all', pageTitle, pageSubtitle }:
                                 </>
                               )}
 
-                              {/* CONFIRMED: Check-in / Complete / Contact / No-show / Cancel */}
-                              {isHospitalAdmin && appt.status === 'CONFIRMED' && !appt.checkInAt && (
+                              {/* CONFIRMED / PAID: Check-in / Complete / Contact / No-show / Cancel */}
+                              {isHospitalAdmin && ['CONFIRMED', 'PAID'].includes(appt.status) && !appt.checkInAt && (
                                 <Button
                                   variant="outline"
                                   size="sm"
@@ -628,7 +642,7 @@ export function AppointmentTab({ initialMode = 'all', pageTitle, pageSubtitle }:
                                 </Button>
                               )}
 
-                              {isHospitalAdmin && appt.status === 'CONFIRMED' && (
+                              {isHospitalAdmin && ['CONFIRMED', 'PAID'].includes(appt.status) && (
                                 <Button
                                   variant="outline"
                                   size="sm"
@@ -640,7 +654,7 @@ export function AppointmentTab({ initialMode = 'all', pageTitle, pageSubtitle }:
                                 </Button>
                               )}
 
-                              {isHospitalAdmin && appt.status === 'CONFIRMED' && (
+                              {isHospitalAdmin && ['CONFIRMED', 'PAID'].includes(appt.status) && (
                                 <>
                                 <Button
                                   variant="outline"

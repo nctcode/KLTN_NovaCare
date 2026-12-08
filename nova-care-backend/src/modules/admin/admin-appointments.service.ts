@@ -494,10 +494,11 @@ export class AdminAppointmentsService {
 
     // Enforce valid state machine transitions
     const allowedTransitions: Record<string, AppointmentStatus[]> = {
-      [AppointmentStatus.CONFIRMED]: [AppointmentStatus.PENDING],
+      [AppointmentStatus.CONFIRMED]: [AppointmentStatus.PENDING, AppointmentStatus.AWAITING_PAYMENT],
       [AppointmentStatus.COMPLETED]: [AppointmentStatus.CONFIRMED, AppointmentStatus.PAID],
       [AppointmentStatus.CANCELLED]: [
         AppointmentStatus.PENDING,
+        AppointmentStatus.AWAITING_PAYMENT,
         AppointmentStatus.CONFIRMED,
         AppointmentStatus.PAID,
       ],

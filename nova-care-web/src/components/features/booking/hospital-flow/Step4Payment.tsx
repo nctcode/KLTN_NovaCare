@@ -182,8 +182,13 @@ export function Step4Payment({
 
       // 2. Handle Payment Method (synced with Mobile: AT_HOSPITAL or VNPAY Sandbox)
       if (paymentMethod === 'AT_HOSPITAL') {
+        try {
+          await appointmentService.confirm(appointment.id);
+        } catch (confirmErr) {
+          console.warn('Confirm appointment warning:', confirmErr);
+        }
         setIsTicketModalOpen(true);
-        toast.success('Đặt lịch khám thành công! Lịch đang chờ cơ sở y tế xác nhận.');
+        toast.success('Đặt lịch khám thành công! Vui lòng thanh toán tại cơ sở y tế.');
       } else if (paymentMethod === 'VNPAY') {
         try {
           const res = await paymentService.createPayment(appointment.id);

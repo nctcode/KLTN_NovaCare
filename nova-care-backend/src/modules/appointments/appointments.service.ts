@@ -239,7 +239,7 @@ export class AppointmentsService {
             clinicRoomId: roomSession?.roomId,
             serviceBookingMode: isVideoConsultation ? 'ONLINE' : (roomSession?.mode || createDto.serviceBookingMode || 'DOCTOR'),
             userId,
-            status: AppointmentStatus.PENDING,
+            status: AppointmentStatus.AWAITING_PAYMENT,
             reason: appointmentReason,
             symptoms: appointmentSymptoms,
             totalPrice,
@@ -311,8 +311,8 @@ export class AppointmentsService {
         await tx.appointmentStatusHistory.create({
           data: {
             appointmentId: appointment.id,
-            status: AppointmentStatus.PENDING,
-            note: 'Tạo lịch khám thành công, chờ cơ sở xác nhận',
+            status: AppointmentStatus.AWAITING_PAYMENT,
+            note: 'Tạo lịch khám thành công, chờ thanh toán',
           },
         });
 
@@ -890,7 +890,7 @@ export class AppointmentsService {
     const now = new Date();
     const expiredAppointments = await this.prisma.appointment.findMany({
       where: {
-        status: AppointmentStatus.PENDING,
+        status: { in: [AppointmentStatus.AWAITING_PAYMENT, AppointmentStatus.PENDING] },
         expiresAt: { lt: now },
       },
       include: { slot: true },
@@ -904,7 +904,7 @@ export class AppointmentsService {
           await tx.appointment.update({
             where: { id: appointment.id },
             data: {
-              status: AppointmentStatus.CANCELLED,
+              status: AppointmentStatus.EXPIRED,
             },
           });
 
@@ -921,8 +921,8 @@ export class AppointmentsService {
           await tx.appointmentStatusHistory.create({
             data: {
               appointmentId: appointment.id,
-              status: AppointmentStatus.CANCELLED,
-              note: 'Tự động hủy do quá thời hạn thanh toán',
+              status: AppointmentStatus.EXPIRED,
+              note: 'Hết hạn giữ chỗ do không thanh toán',
             },
           });
           expiredCount++;
