@@ -231,3 +231,19 @@ Truy cập **GitHub Repository → Settings → Secrets and variables → Action
    - `run_migrations`: giữ `true` nếu có thay đổi Prisma schema, hoặc tắt `false` nếu chỉ cập nhật code ứng dụng.
    - `skip_verify`: để `false` (khuyến nghị) để chạy kiểm tra build & test trước khi lên VPS, hoặc bật `true` khi cần hotfix nhanh.
 3. Nhấn **Run workflow** và theo dõi log từng bước trực tiếp trên GitHub.
+
+---
+
+## IX. MỞ SUB-DOMAIN MOCK-HIS NGOẠI VIỆN (`his.novacare-health.me`)
+
+Container `novacare_prod_mock_his` chạy Next.js cổng `4000` (qua [docker-compose.prod.yml](../docker-compose.prod.yml)). Để mở truy cập công khai qua HTTPS:
+
+1. **Trên Cloudflare DNS:** Thêm bản ghi `A` tên **`his`** trỏ về IP VPS `3.107.189.1` (khuyến nghị để **DNS Only** màu xám khi chạy `certbot` cấp chứng chỉ SSL lần đầu, sau đó có thể bật lại Proxied hoặc chuyển SSL Cloudflare sang Full/Strict).
+2. **Trên AWS EC2 (chạy 1 lần):**
+   ```bash
+   sudo cp /opt/novacare/deploy/nginx/his.novacare.conf /etc/nginx/sites-available/his.novacare.conf
+   sudo ln -sf /etc/nginx/sites-available/his.novacare.conf /etc/nginx/sites-enabled/
+   sudo nginx -t && sudo systemctl reload nginx
+   sudo certbot --nginx -d his.novacare-health.me
+   ```
+3. Truy cập **`https://his.novacare-health.me`** để sử dụng cổng tra cứu mã `NOVA-...` hoặc CCCD 12 số + PIN trực tiếp trên dữ liệu Production.

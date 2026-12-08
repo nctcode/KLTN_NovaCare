@@ -79,6 +79,26 @@ services:
     networks:
       - novacare_prod_network
 
+  # ── 5. External Mock-HIS Portal (Port 4000) ─────────────────────────
+  mock-his:
+    build:
+      context: ./mock-his
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_NOVACARE_API_URL: ${NEXT_PUBLIC_NOVACARE_API_URL:-https://novacare-health.me}
+    container_name: novacare_prod_mock_his
+    restart: always
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      NEXT_PUBLIC_NOVACARE_API_URL: ${NEXT_PUBLIC_NOVACARE_API_URL:-https://novacare-health.me}
+    ports:
+      - '127.0.0.1:4000:4000'
+    depends_on:
+      - api
+    networks:
+      - novacare_prod_network
+
 volumes:
   prod_postgres_data:
   prod_redis_data:

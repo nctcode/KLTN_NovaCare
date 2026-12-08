@@ -18,8 +18,18 @@ async function bootstrap() {
   app.use(helmet());
 
   // ── CORS ─────────────────────────────────────────────────────────────
+  const envCorsOrigins = (process.env.CORS_ORIGIN || '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+  const corsOrigins = Array.from(
+    new Set([
+      ...(envCorsOrigins.length > 0 ? envCorsOrigins : ['http://localhost:3001', 'http://localhost:4000']),
+      'https://his.novacare-health.me',
+    ])
+  );
   app.enableCors({
-    origin: process.env.CORS_ORIGIN?.split(',') || ['http://localhost:3001', 'http://localhost:4000'],
+    origin: corsOrigins,
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
