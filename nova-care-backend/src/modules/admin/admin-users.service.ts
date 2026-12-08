@@ -122,15 +122,11 @@ export class AdminUsersService {
       throw new BadRequestException('Không thể cấp tài khoản quản trị cho cơ sở y tế đã ngừng hợp tác');
     }
 
-    // 2. Kiểm tra email đã được đăng ký chưa
-    const existingEmail = await this.prisma.user.findUnique({
-      where: { email: dto.email },
-    });
-    if (existingEmail) {
-      throw new ConflictException('Email này đã được sử dụng trong hệ thống');
-    }
+    // Email chỉ dùng để nhận liên kết kích hoạt, không phải email đăng nhập.
+    // Email đăng nhập sẽ do người nhận tự nhập khi hoàn tất kích hoạt.
+    const activationEmail = dto.email.trim().toLowerCase();
 
-    // 3. Tạo token kích hoạt; tài khoản chưa được đăng nhập cho đến khi
+    // 2. Tạo token kích hoạt; tài khoản chưa được đăng nhập cho đến khi
     // người quản trị cơ sở hoàn tất thiết lập mật khẩu qua email.
     const activationToken = crypto.randomBytes(32).toString('hex');
     const activationExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
@@ -140,7 +136,7 @@ export class AdminUsersService {
     const newUser = await this.prisma.user.create({
       data: {
         fullName: dto.fullName?.trim() || `Quản Trị Viện - ${hospital.name}`,
-        email: dto.email,
+        email: null,
         phone: dto.phone || null,
         passwordHash,
         role: Role.HOSPITAL_ADMIN,
@@ -168,7 +164,7 @@ export class AdminUsersService {
       entityType: 'User',
       entityId: newUser.id,
       newValue: {
-        email: newUser.email,
+        activationEmail,
         role: newUser.role,
         hospitalId: newUser.hospitalId,
       },
@@ -178,11 +174,8 @@ export class AdminUsersService {
 
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3001';
     const activationUrl = `${frontendUrl}/dang-nhap?token=${activationToken}`;
-    if (!newUser.email) {
-      throw new BadRequestException('Email quản trị viên bệnh viện là bắt buộc để gửi liên kết kích hoạt');
-    }
     await this.emailService.sendHospitalActivationEmail(
-      newUser.email,
+      activationEmail,
       hospital.name,
       newUser.fullName,
       activationUrl,

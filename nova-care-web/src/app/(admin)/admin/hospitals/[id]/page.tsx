@@ -1156,12 +1156,6 @@ function HospitalDetailPageContent({ id }: { id: string }) {
             Chuyên khoa ({activeHospitalSpecialties.length})
           </TabsTrigger>
           <TabsTrigger
-            value="packages"
-            className="rounded-none border-b-2 border-transparent data-[state=active]:border-emerald-600 data-[state=active]:text-emerald-700 dark:data-[state=active]:text-emerald-400 data-[state=active]:shadow-none bg-transparent px-1 pb-2.5 pt-1 text-xs sm:text-sm font-medium transition-colors"
-          >
-            Gói khám ({hospitalPackages.length})
-          </TabsTrigger>
-          <TabsTrigger
             value="services"
             className="rounded-none border-b-2 border-transparent data-[state=active]:border-emerald-600 data-[state=active]:text-emerald-700 dark:data-[state=active]:text-emerald-400 data-[state=active]:shadow-none bg-transparent px-1 pb-2.5 pt-1 text-xs sm:text-sm font-medium transition-colors"
           >

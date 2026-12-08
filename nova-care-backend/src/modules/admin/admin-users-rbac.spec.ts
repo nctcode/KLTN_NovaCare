@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { AdminUsersService } from './admin-users.service';
 
@@ -141,7 +141,7 @@ describe('AdminUsersService - RBAC Identity Separation & Scope Transfer', () => 
   });
 
   describe('createHospitalAdmin (Cấp tài khoản quản trị cơ sở bổ sung)', () => {
-    it('từ chối cấp tài khoản cho cơ sở đã ngừng hợp tác hoặc email trùng', async () => {
+    it('từ chối cấp tài khoản cho cơ sở đã ngừng hợp tác', async () => {
       prisma.hospital.findUnique.mockResolvedValue({
         id: 'hosp-closed',
         name: 'BV Đã đóng',
@@ -161,13 +161,6 @@ describe('AdminUsersService - RBAC Identity Separation & Scope Transfer', () => 
         status: 'ACTIVE',
         deletedAt: null,
       });
-      prisma.user.findUnique.mockResolvedValue({ id: 'existing-1' });
-      await expect(
-        service.createHospitalAdmin(
-          { hospitalId: 'hosp-1', email: 'dup@hoanmy.vn', fullName: 'Test' },
-          'admin-1',
-        ),
-      ).rejects.toThrow(ConflictException);
     });
 
     it('cấp tài khoản HOSPITAL_ADMIN mới (isActive=false), gửi email kích hoạt 24h và ghi AuditLog', async () => {
@@ -180,7 +173,7 @@ describe('AdminUsersService - RBAC Identity Separation & Scope Transfer', () => 
       prisma.user.findUnique.mockResolvedValue(null);
       prisma.user.create.mockResolvedValue({
         id: 'new-ha-1',
-        email: 'dieuphoi@hoanmy.vn',
+        email: null,
         fullName: 'Nguyễn Minh Anh',
         phone: null,
         role: Role.HOSPITAL_ADMIN,
@@ -205,6 +198,12 @@ describe('AdminUsersService - RBAC Identity Separation & Scope Transfer', () => 
             activationExpiresAt: expect.any(Date),
           }),
         }),
+      );
+      expect(emailService.sendHospitalActivationEmail).toHaveBeenCalledWith(
+        'dieuphoi@hoanmy.vn',
+        expect.any(String),
+        expect.any(String),
+        expect.any(String),
       );
       expect(emailService.sendHospitalActivationEmail).toHaveBeenCalledTimes(1);
       expect(auditLogService.logAction).toHaveBeenCalledWith(

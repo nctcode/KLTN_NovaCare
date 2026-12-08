@@ -94,7 +94,7 @@ export function CreateHospitalAdminDialog({
       return;
     }
     if (!formData.email.trim()) {
-      toast.error('Vui lòng nhập email công vụ đăng nhập');
+      toast.error('Vui lòng nhập email nhận liên kết kích hoạt');
       return;
     }
     createMutation.mutate(formData);

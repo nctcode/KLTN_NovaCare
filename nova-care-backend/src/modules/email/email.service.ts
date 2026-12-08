@@ -169,7 +169,7 @@ export class EmailService {
           <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #22c55e; border-radius: 8px; padding: 18px 20px; margin: 24px 0;">
             <p style="margin: 0 0 8px; font-size: 13px; color: #64748b; font-weight: 600; text-transform: uppercase;">Thông tin tài khoản Quản trị cơ sở:</p>
             <p style="margin: 4px 0; font-size: 14px;"><strong>Cơ sở y tế:</strong> <span style="color: #0c4b39; font-weight: 700;">${hospitalName}</span></p>
-            <p style="margin: 4px 0; font-size: 14px;"><strong>Email đăng nhập:</strong> <span style="color: #2563eb; font-weight: 600;">${email}</span></p>
+            <p style="margin: 4px 0; font-size: 14px;"><strong>Email nhận liên kết kích hoạt:</strong> <span style="color: #2563eb; font-weight: 600;">${email}</span></p>
             <p style="margin: 4px 0; font-size: 14px;"><strong>Vai trò:</strong> Quản trị viên Bệnh viện (Hospital Admin)</p>
           </div>
 
