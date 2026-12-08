@@ -72,6 +72,8 @@ services:
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://novacare-health.me/api/v1}
     ports:
       - '127.0.0.1:3001:3001'
+    volumes:
+      - ./downloads:/app/downloads:ro
     depends_on:
       - api
     networks:

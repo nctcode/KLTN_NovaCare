@@ -39,7 +39,8 @@ import {
   Maximize2,
   Minimize2,
   PanelLeftClose,
-  PanelLeft
+  PanelLeft,
+  Smartphone
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -80,6 +81,7 @@ const renderIcon = (name?: string) => {
     case 'UserPlus': return <UserPlus {...props} />;
     case 'Info': return <Info {...props} />;
     case 'PhoneCall': return <PhoneCall {...props} />;
+    case 'Smartphone': return <Smartphone {...props} />;
     default: return <Stethoscope {...props} />;
   }
 };

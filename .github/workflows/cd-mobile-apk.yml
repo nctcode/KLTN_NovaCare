@@ -1,0 +1,165 @@
+name: CD - Build & Publish Android APKs
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - 'mobile/**'
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version_label:
+        description: 'Nhãn phiên bản hiển thị (để trống sẽ tự lấy theo tag hoặc mã commit)'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cd-mobile-apk
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish:
+    name: Build Android APKs & Publish to VPS
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Prepare Gradle config for Linux CI runner
+        run: |
+          sed -i '/^org\.gradle\.java\.home=/d;/^org\.gradle\.java\.installations\./d' mobile/gradle.properties
+          sed -i '/^toolchainVendor=/d' mobile/gradle/gradle-daemon-jvm.properties
+          chmod +x mobile/gradlew
+
+      - name: Build Patient & Doctor APKs
+        working-directory: mobile
+        run: ./gradlew :app:assembleDebug :doctorApp:assembleDebug --no-daemon --stacktrace
+
+      - name: Package APKs & generate release-meta.json
+        id: package
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version_label }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-apks
+          cp mobile/app/build/outputs/apk/debug/app-debug.apk release-apks/NovaCare-Patient.apk
+          cp mobile/doctorApp/build/outputs/apk/debug/doctorApp-debug.apk release-apks/NovaCare-Doctor.apk
+
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+          if [ -n "${INPUT_VERSION}" ]; then
+            VERSION="${INPUT_VERSION}"
+          elif [ "${REF_TYPE}" = "tag" ]; then
+            VERSION="${REF_NAME}"
+          else
+            VERSION="1.0-${SHORT_SHA}"
+          fi
+          BUILT_AT="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+
+          PATIENT_SIZE=$(stat -c%s release-apks/NovaCare-Patient.apk)
+          PATIENT_SHA=$(sha256sum release-apks/NovaCare-Patient.apk | awk '{print $1}')
+          DOCTOR_SIZE=$(stat -c%s release-apks/NovaCare-Doctor.apk)
+          DOCTOR_SHA=$(sha256sum release-apks/NovaCare-Doctor.apk | awk '{print $1}')
+
+          cat > release-apks/release-meta.json <<EOF
+          {
+            "version": "${VERSION}",
+            "commitSha": "${SHORT_SHA}",
+            "builtAt": "${BUILT_AT}",
+            "patient": {
+              "filename": "NovaCare-Patient.apk",
+              "sizeBytes": ${PATIENT_SIZE},
+              "sha256": "${PATIENT_SHA}",
+              "minAndroid": "Android 10 (API 29)",
+              "serverUrl": "https://novacare-health.me"
+            },
+            "doctor": {
+              "filename": "NovaCare-Doctor.apk",
+              "sizeBytes": ${DOCTOR_SIZE},
+              "sha256": "${DOCTOR_SHA}",
+              "minAndroid": "Android 10 (API 29)",
+              "serverUrl": "https://novacare-health.me"
+            }
+          }
+          EOF
+
+          cat release-apks/release-meta.json
+
+      - name: Upload APKs as GitHub Actions Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: novacare-android-apks
+          path: release-apks/
+          retention-days: 30
+
+      - name: Ensure downloads directory exists on VPS
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          DEPLOY_PATH: ${{ secrets.VPS_DEPLOY_PATH || '/opt/novacare' }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script_stop: true
+          envs: DEPLOY_PATH
+          script: |
+            mkdir -p "${DEPLOY_PATH}/downloads"
+
+      - name: Upload APKs & metadata to VPS
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          source: "release-apks/*"
+          target: "${{ secrets.VPS_DEPLOY_PATH || '/opt/novacare' }}/downloads"
+          strip_components: 1
+          overwrite: true
+
+      - name: Verify live download files on VPS
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          DEPLOY_PATH: ${{ secrets.VPS_DEPLOY_PATH || '/opt/novacare' }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script_stop: true
+          envs: DEPLOY_PATH
+          script: |
+            set -euo pipefail
+            ls -lh "${DEPLOY_PATH}/downloads"
+            if docker ps --format '{{.Names}}' | grep -q '^novacare_prod_web$'; then
+              curl -fsS http://127.0.0.1:3001/downloads/release-meta.json
+              echo ""
+            fi
+
+      - name: Publish GitHub Release on tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            release-apks/NovaCare-Patient.apk
+            release-apks/NovaCare-Doctor.apk

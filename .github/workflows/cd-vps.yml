@@ -121,6 +121,7 @@ jobs:
             git checkout develop
             git pull --ff-only origin develop
 
+            mkdir -p downloads
             docker compose -f docker-compose.prod.yml up -d --build --remove-orphans
 
             if [ "${RUN_MIGRATIONS}" = "true" ]; then

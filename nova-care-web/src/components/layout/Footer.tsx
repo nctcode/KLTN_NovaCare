@@ -77,6 +77,7 @@ export function Footer() {
             <ul className="space-y-2.5 text-xs">
               <li><Link href="/tin-tuc" className="hover:text-[#66FF33] transition">Tin tức & Sức khỏe</Link></li>
               <li><Link href="/huong-dan" className="hover:text-[#66FF33] transition">Hướng dẫn đặt lịch khám</Link></li>
+              <li><Link href="/tai-ung-dung" className="hover:text-[#66FF33] transition font-bold text-[#66FF33]">Tải ứng dụng Android (APK)</Link></li>
               <li><Link href="/cau-hoi-thuong-gap" className="hover:text-[#66FF33] transition">Câu hỏi thường gặp (FAQ)</Link></li>
               <li><Link href="/lien-he-hop-tac" className="hover:text-[#66FF33] transition">Liên hệ hợp tác Bệnh viện / Bác sĩ</Link></li>
               <li><Link href="/ve-chung-toi" className="hover:text-[#66FF33] transition">Về chúng tôi (NovaCare)</Link></li>

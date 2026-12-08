@@ -241,6 +241,13 @@ export const MAIN_NAVIGATION: NavParentItem[] = [
         description: 'Giải đáp các thắc mắc phổ biến của người bệnh',
         href: '/cau-hoi-thuong-gap',
         iconName: 'HelpCircle',
+      },
+      {
+        title: 'Tải ứng dụng Android (APK)',
+        description: 'Cài đặt ứng dụng NovaCare Bệnh nhân & Bác sĩ qua QR',
+        href: '/tai-ung-dung',
+        iconName: 'Smartphone',
+        badge: 'APK',
       }
     ]
   },

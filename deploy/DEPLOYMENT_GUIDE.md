@@ -189,6 +189,7 @@ Dự án đã được cấu hình sẵn 2 workflow trong thư mục `.github/wo
 
 - **`ci.yml` (`CI - Test & Build`)**: Chạy tự động khi `push` hoặc tạo `pull_request` vào `develop` / `main` (bỏ qua các file tài liệu `docs/`, `SSRC/`, `*.md`, `*.docx`, `*.pdf`, `*.pptx`) để kiểm tra `prisma validate`, `prisma generate`, build NestJS, chạy Jest unit/safety tests (`npx jest src/ --ci`), `tsc --noEmit`, ESLint và build Next.js.
 - **`cd-vps.yml` (`CD - Deploy VPS`)**: Tự động kiểm tra lại Backend/Web rồi SSH vào VPS chạy `git pull`, `docker compose -f docker-compose.prod.yml up -d --build`, `prisma migrate deploy` và kiểm tra healthcheck mỗi khi `push` lên nhánh `develop` (hoặc bấm chạy tay qua `workflow_dispatch`).
+- **`cd-mobile-apk.yml` (`CD - Build & Publish Android APKs`)**: Tự động build 2 file cài đặt `NovaCare-Patient.apk` và `NovaCare-Doctor.apk` mỗi khi có thay đổi trong `mobile/`, gắn tag `v*`, hoặc bấm **Run workflow**; sau đó tự đẩy lên `/opt/novacare/downloads` để hiển thị mã QR và nút tải trực tiếp tại `https://novacare-health.me/tai-ung-dung`.
 
 ### 1. Tạo SSH Deploy Key riêng trên VPS
 
