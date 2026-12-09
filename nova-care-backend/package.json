@@ -22,6 +22,7 @@
     "db:migrate": "prisma migrate dev",
     "db:migrate:prod": "prisma migrate deploy",
     "db:seed": "ts-node -r tsconfig-paths/register --transpile-only prisma/seed.ts",
+    "db:seed:after-hours": "ts-node --transpile-only prisma/seed-after-hours-all-doctors.ts",
     "db:reset": "prisma migrate reset --force && npm run db:seed",
     "db:studio": "prisma studio",
     "db:push": "prisma db push",
