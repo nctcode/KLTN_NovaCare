@@ -42,12 +42,16 @@ function extractHeartRateBpm(
   appointment: DoctorAppointmentView,
   screening?: any,
 ): number | null {
+  const recObj =
+    (appointment.preExamSession?.recommendations as Record<string, any> | null) || null;
   const candidates = [
+    screening?.recommendations?.ppg?.bpm,
+    screening?.structuredData?.ppg?.bpm,
     screening?.ppgVital?.heartRateBpm,
     screening?.heartRateBpm,
     screening?.vitals?.heartRateBpm,
-    (appointment.preExamSession?.recommendations as Record<string, unknown> | null)
-      ?.heartRateBpm,
+    recObj?.ppg?.bpm,
+    recObj?.heartRateBpm,
   ];
 
   for (const val of candidates) {

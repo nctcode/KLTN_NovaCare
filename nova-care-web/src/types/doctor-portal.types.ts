@@ -185,3 +185,27 @@ export interface DoctorDashboardView {
   };
   nextAppointments: DoctorAppointmentView[];
 }
+
+export interface DoctorSharedRecordView {
+  id: string;
+  encounterDate: string;
+  hospitalName: string;
+  specialtyName: string;
+  doctorName: string;
+  chiefComplaint?: string | null;
+  clinicalSummary?: string | null;
+  treatmentPlan?: string | null;
+  conclusion?: string | null;
+  initialDiagnosis?: string | null;
+  diagnoses: Array<{ diseaseName: string; icdCode: string }>;
+  observations: Array<{ name: string; value: string; unit?: string | null }>;
+  prescription?: {
+    note?: string | null;
+    items: Array<{
+      drugName: string;
+      dosage: string;
+      usageInstruction: string;
+      duration?: string | null;
+    }>;
+  } | null;
+}

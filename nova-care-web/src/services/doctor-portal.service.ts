@@ -7,6 +7,7 @@ import {
   DoctorSlotView,
   DoctorWorkplaceView,
   DoctorMedicalEncounterView,
+  DoctorSharedRecordView,
   SubmitClinicalResultPayload,
 } from '@/types/doctor-portal.types';
 
@@ -47,6 +48,9 @@ export const doctorPortalService = {
   },
   async getAppointment(id: string): Promise<DoctorAppointmentView> {
     return dataOf(await apiClient.get(`/doctor-portal/appointments/${id}`));
+  },
+  async getSharedRecords(id: string): Promise<DoctorSharedRecordView[]> {
+    return dataOf(await apiClient.get(`/doctor-portal/appointments/${id}/shared-records`));
   },
   async submitClinicalResult(id: string, payload: SubmitClinicalResultPayload): Promise<DoctorMedicalEncounterView> {
     return dataOf(await apiClient.post(`/doctor-portal/appointments/${id}/clinical-result`, payload));
