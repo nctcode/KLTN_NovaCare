@@ -1510,13 +1510,10 @@ private fun BookingReceipt(state: BookingUiState, onDetails: () -> Unit, onAppoi
                         }.toString()
                     )
                     Text(
-                        text = when {
-                            state.createdAppointment.status == "PAID" && state.paidBySimulation ->
-                                "ĐÃ THANH TOÁN QUA VNPAY (MÔ PHỎNG)"
-                            state.createdAppointment.status == "PAID" ->
-                                "ĐÃ THANH TOÁN QUA CỔNG VNPAY"
-                            else ->
-                                "XÁC NHẬN — THANH TOÁN TẠI CƠ SỞ Y TẾ"
+                        text = if (state.createdAppointment.status == "PAID") {
+                            "ĐÃ THANH TOÁN QUA VNPAY"
+                        } else {
+                            "XÁC NHẬN — THANH TOÁN TẠI CƠ SỞ Y TẾ"
                         },
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp,

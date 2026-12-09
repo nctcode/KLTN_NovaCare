@@ -32,6 +32,8 @@ class DoctorViewModel(private val repository: DoctorRepository = DoctorRepositor
     val screening = _screening.asStateFlow()
     private val _sharedRecords = MutableStateFlow<LoadState<List<SharedRecord>>>(LoadState.Idle)
     val sharedRecords = _sharedRecords.asStateFlow()
+    private val _clinicalSubmit = MutableStateFlow<LoadState<DoctorMedicalEncounter>>(LoadState.Idle)
+    val clinicalSubmit = _clinicalSubmit.asStateFlow()
     private val _notifications = MutableStateFlow<LoadState<List<DoctorNotification>>>(LoadState.Idle)
     val notifications = _notifications.asStateFlow()
     private val _profile = MutableStateFlow<LoadState<DoctorProfile>>(LoadState.Idle)
@@ -72,6 +74,30 @@ class DoctorViewModel(private val repository: DoctorRepository = DoctorRepositor
             )
         }
     }
+    fun resetClinicalSubmit() {
+        _clinicalSubmit.value = LoadState.Idle
+    }
+
+    fun submitClinicalResult(appointmentId: String, request: SubmitClinicalResultRequest) {
+        if (_clinicalSubmit.value is LoadState.Loading) return
+        viewModelScope.launch {
+            _clinicalSubmit.value = LoadState.Loading
+            repository.submitClinicalResult(appointmentId, request).fold(
+                onSuccess = { encounter ->
+                    _clinicalSubmit.value = LoadState.Data(encounter)
+                    loadAppointment(appointmentId)
+                    loadDashboard()
+                },
+                onFailure = {
+                    if (it.message?.contains("401") == true || it.message?.contains("403") == true) {
+                        _authenticated.value = false
+                    }
+                    _clinicalSubmit.value = LoadState.Error(it.message ?: "Không thể phát hành kết quả khám")
+                }
+            )
+        }
+    }
+
     fun loadNotifications() = load(_notifications, repository::notifications)
     fun markNotificationRead(id: String) = viewModelScope.launch {
         repository.markRead(id).onSuccess { loadNotifications() }
@@ -108,6 +134,7 @@ class DoctorViewModel(private val repository: DoctorRepository = DoctorRepositor
         _appointment.value = LoadState.Idle
         _screening.value = LoadState.Idle
         _sharedRecords.value = LoadState.Idle
+        _clinicalSubmit.value = LoadState.Idle
         _notifications.value = LoadState.Idle
         _profile.value = LoadState.Idle
     }

@@ -1,5 +1,6 @@
 package com.novacare.doctor.ui
 
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -41,6 +42,7 @@ import com.google.gson.JsonObject
 import com.novacare.doctor.data.AppointmentScreening
 import com.novacare.doctor.data.DoctorApiClient
 import com.novacare.doctor.data.DoctorAppointment
+import com.novacare.doctor.data.DoctorMedicalEncounter
 import com.novacare.doctor.data.ScreeningMediaItem
 import com.novacare.doctor.data.SharedRecord
 import java.time.LocalDate
@@ -59,9 +61,26 @@ internal fun AppointmentDetailScreen(nav: NavHostController, viewModel: DoctorVi
     val state by viewModel.appointment.collectAsState()
     val screening by viewModel.screening.collectAsState()
     val sharedRecords by viewModel.sharedRecords.collectAsState()
+    val clinicalSubmit by viewModel.clinicalSubmit.collectAsState()
     var selectedSharedRecord by remember { mutableStateOf<SharedRecord?>(null) }
+    val context = LocalContext.current
 
-    LaunchedEffect(id) { viewModel.loadAppointment(id) }
+    LaunchedEffect(id) {
+        viewModel.resetClinicalSubmit()
+        viewModel.loadAppointment(id)
+    }
+
+    LaunchedEffect(clinicalSubmit) {
+        if (clinicalSubmit is LoadState.Data<DoctorMedicalEncounter>) {
+            val code = (clinicalSubmit as LoadState.Data<DoctorMedicalEncounter>).value.encounterCode
+            Toast.makeText(
+                context,
+                "Đã tiếp nhận từ HIS & phát hành kết quả khám ($code)!",
+                Toast.LENGTH_LONG
+            ).show()
+            viewModel.resetClinicalSubmit()
+        }
+    }
 
     val bookingCode = (state as? LoadState.Data<DoctorAppointment>)?.value?.bookingCode
 
@@ -133,6 +152,17 @@ internal fun AppointmentDetailScreen(nav: NavHostController, viewModel: DoctorVi
                 // 4. Compact AI Pre-Screening Card
                 item(key = "screening") {
                     CompactScreeningCard(appointment = appointment, screeningState = screening)
+                }
+
+                // 4.5. 1-Click HIS Sync & Publish Clinical Result Card (Synced with Web Doctor Portal)
+                item(key = "clinical-result") {
+                    val screeningValue = (screening as? LoadState.Data<AppointmentScreening>)?.value
+                    DoctorClinicalResultCard(
+                        appointment = appointment,
+                        screening = screeningValue,
+                        submitState = clinicalSubmit,
+                        onSubmit = { req -> viewModel.submitClinicalResult(appointment.id, req) }
+                    )
                 }
 
                 // 5. Shared Records Section Header

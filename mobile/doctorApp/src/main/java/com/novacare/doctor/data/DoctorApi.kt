@@ -69,6 +69,12 @@ interface DoctorApi {
     @GET("doctor-portal/appointments/{id}/shared-records")
     suspend fun sharedRecords(@Path("id") id: String): retrofit2.Response<ApiResponse<List<SharedRecord>>>
 
+    @POST("doctor-portal/appointments/{id}/clinical-result")
+    suspend fun submitClinicalResult(
+        @Path("id") id: String,
+        @Body request: SubmitClinicalResultRequest
+    ): retrofit2.Response<ApiResponse<DoctorMedicalEncounter>>
+
     @GET("notifications")
     suspend fun notifications(): retrofit2.Response<ApiResponse<List<DoctorNotification>>>
 
@@ -305,6 +311,8 @@ class DoctorRepository(
     suspend fun appointment(id: String) = runCatching { api.appointment(id).requireData() }
     suspend fun screening(id: String) = runCatching { api.screening(id).requireData() }
     suspend fun sharedRecords(id: String) = runCatching { api.sharedRecords(id).requireData() }
+    suspend fun submitClinicalResult(id: String, request: SubmitClinicalResultRequest) =
+        runCatching { api.submitClinicalResult(id, request).requireData() }
     suspend fun notifications() = runCatching { api.notifications().requireData() }
     suspend fun markRead(id: String) = runCatching { api.markNotificationRead(id).requireData() }
     suspend fun markAllRead() = runCatching { api.markAllNotificationsRead().requireSuccess() }

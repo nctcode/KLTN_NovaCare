@@ -106,6 +106,104 @@ data class PatientProfile(
 )
 data class ScreeningSummary(val id: String, val status: String? = null)
 data class ConsultationSummary(val id: String, val channel: String? = null, val status: String? = null)
+data class DoctorEncounterDiagnosis(
+    val id: String,
+    val icdCode: String,
+    val diseaseName: String,
+    val isPrimary: Boolean = false,
+    val note: String? = null
+)
+
+data class DoctorEncounterObservation(
+    val id: String,
+    val category: String,
+    val name: String,
+    val value: String,
+    val unit: String? = null,
+    val referenceRange: String? = null,
+    val interpretation: String? = null
+)
+
+data class DoctorEncounterPrescriptionItem(
+    val id: String,
+    val drugName: String,
+    val dosage: String,
+    val usageInstruction: String,
+    val quantity: Int = 1,
+    val unit: String? = null,
+    val duration: String? = null,
+    val note: String? = null
+)
+
+data class DoctorEncounterPrescription(
+    val id: String,
+    val prescriptionCode: String,
+    val note: String? = null,
+    val items: List<DoctorEncounterPrescriptionItem> = emptyList()
+)
+
+data class DoctorMedicalEncounter(
+    val id: String,
+    val encounterCode: String,
+    val encounterDate: String,
+    val doctorName: String,
+    val doctorTitle: String? = null,
+    val specialtyName: String,
+    val chiefComplaint: String? = null,
+    val clinicalSummary: String? = null,
+    val physicalExamination: String? = null,
+    val initialDiagnosis: String? = null,
+    val treatmentPlan: String? = null,
+    val doctorNotes: String? = null,
+    val conclusion: String? = null,
+    val revisitDate: String? = null,
+    val status: String = "PUBLISHED",
+    val diagnoses: List<DoctorEncounterDiagnosis> = emptyList(),
+    val observations: List<DoctorEncounterObservation> = emptyList(),
+    val prescription: DoctorEncounterPrescription? = null
+)
+
+data class ClinicalDiagnosisInput(
+    val icdCode: String,
+    val diseaseName: String,
+    val isPrimary: Boolean? = null,
+    val note: String? = null
+)
+
+data class ClinicalObservationInput(
+    val category: String = "VITAL_SIGNS",
+    val name: String,
+    val value: String,
+    val unit: String? = null,
+    val referenceRange: String? = null,
+    val interpretation: String? = null
+)
+
+data class ClinicalPrescriptionItemInput(
+    val drugName: String,
+    val dosage: String,
+    val usageInstruction: String,
+    val quantity: Int,
+    val unit: String? = null,
+    val duration: String? = null,
+    val note: String? = null
+)
+
+data class SubmitClinicalResultRequest(
+    val chiefComplaint: String? = null,
+    val clinicalSummary: String,
+    val physicalExamination: String? = null,
+    val initialDiagnosis: String? = null,
+    val treatmentPlan: String? = null,
+    val conclusion: String,
+    val doctorNotes: String? = null,
+    val revisitDate: String? = null,
+    val diagnoses: List<ClinicalDiagnosisInput>,
+    val observations: List<ClinicalObservationInput>? = null,
+    val prescriptionNote: String? = null,
+    val prescriptionItems: List<ClinicalPrescriptionItemInput>? = null
+)
+
 data class DoctorAppointment(
     val id: String,
     val bookingCode: String,
@@ -117,6 +215,7 @@ data class DoctorAppointment(
     val patientProfile: PatientProfile,
     val medicalService: MedicalService? = null,
     val preExamSession: ScreeningSummary? = null,
+    val medicalEncounter: DoctorMedicalEncounter? = null,
     val slot: DoctorSlot
 ) {
     val appointmentTypeLabel: String
