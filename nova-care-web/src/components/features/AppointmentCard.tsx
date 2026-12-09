@@ -13,7 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Calendar, Clock, MapPin, User, ChevronRight, CheckCircle2, AlertCircle, XCircle, Loader2, FileText, Ban, Star, Building2 } from 'lucide-react';
+import { Calendar, Clock, MapPin, User, ChevronRight, CheckCircle2, AlertCircle, XCircle, Loader2, FileText, Ban, Star, Building2, Video, BriefcaseMedical, Moon, Stethoscope } from 'lucide-react';
 import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import { Appointment } from '@/types/appointment.types';
@@ -34,6 +34,38 @@ const statusConfig: Record<string, { label: string; style: string; icon: React.R
   EXPIRED: { label: 'Đã hết hạn', style: 'bg-slate-100 text-slate-600 border-slate-200', icon: <XCircle className="w-3 h-3" /> },
   NO_SHOW: { label: 'Không đến khám', style: 'bg-red-50 text-red-700 border-red-200', icon: <XCircle className="w-3 h-3" /> },
 };
+
+function getBookingModeBadge(appointment: Appointment) {
+  const mode = String((appointment as any).serviceBookingMode || '').toUpperCase();
+  const serviceName = String(appointment.medicalService?.name || '').toLowerCase();
+
+  if (mode === 'ONLINE' || (appointment as any).isVideoConsultation === true) {
+    return {
+      label: 'Tư vấn Video',
+      style: 'bg-purple-50 text-purple-700 border-purple-200/80',
+      icon: <Video className="w-3 h-3" />,
+    };
+  }
+  if (mode === 'AFTER_HOURS' || serviceName.includes('ngoài giờ')) {
+    return {
+      label: 'Khám ngoài giờ',
+      style: 'bg-indigo-50 text-indigo-700 border-indigo-200/80',
+      icon: <Moon className="w-3 h-3" />,
+    };
+  }
+  if (mode === 'SERVICE' || (!!appointment.medicalServiceId && mode !== 'DOCTOR')) {
+    return {
+      label: 'Khám dịch vụ',
+      style: 'bg-teal-50 text-teal-700 border-teal-200/80',
+      icon: <BriefcaseMedical className="w-3 h-3" />,
+    };
+  }
+  return {
+    label: 'Khám theo bác sĩ',
+    style: 'bg-sky-50 text-sky-700 border-sky-200/80',
+    icon: <Stethoscope className="w-3 h-3" />,
+  };
+}
 
 export function AppointmentCard({ appointment }: { appointment: Appointment }) {
   const queryClient = useQueryClient();
@@ -78,6 +110,7 @@ export function AppointmentCard({ appointment }: { appointment: Appointment }) {
   };
 
   const status = statusConfig[appointment.status] || { label: appointment.status, style: 'bg-slate-100 text-slate-700 border-slate-200', icon: null };
+  const bookingModeBadge = getBookingModeBadge(appointment);
   const startTime = appointment.slot?.startTime ? new Date(appointment.slot.startTime) : null;
 
   const handleCancelAppointment = async () => {
@@ -116,9 +149,13 @@ export function AppointmentCard({ appointment }: { appointment: Appointment }) {
       <Card className="bg-white border border-slate-200/80 shadow-xs hover:border-slate-300 hover:shadow-sm transition-all duration-200">
         <CardContent className="p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div className="space-y-2.5 flex-1 min-w-0">
-            <div className="flex items-center gap-3 flex-wrap">
+            <div className="flex items-center gap-2.5 flex-wrap">
               <span className="font-mono text-xs font-bold text-slate-900 bg-slate-100 px-2.5 py-0.5 rounded-md">
                 Mã: {appointment.bookingCode}
+              </span>
+              <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${bookingModeBadge.style}`}>
+                {bookingModeBadge.icon}
+                {bookingModeBadge.label}
               </span>
               <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${status.style}`}>
                 {status.icon}
@@ -141,9 +178,17 @@ export function AppointmentCard({ appointment }: { appointment: Appointment }) {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 text-xs text-slate-500">
-              <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-              <span className="truncate">{appointment.slot?.doctorWorkplace?.hospital?.name || 'Cơ sở khám y tế'}</span>
+            <div className="flex items-center gap-3 flex-wrap text-xs text-slate-500">
+              <div className="flex items-center gap-2">
+                <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                <span className="truncate">{appointment.slot?.doctorWorkplace?.hospital?.name || 'Cơ sở khám y tế'}</span>
+              </div>
+              {appointment.medicalService?.name && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">
+                  <FileText className="h-3 w-3 text-slate-500 shrink-0" />
+                  {appointment.medicalService.name}
+                </span>
+              )}
             </div>
           </div>
 

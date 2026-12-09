@@ -162,6 +162,32 @@ export function Step1BookingInfo({
     return filtered;
   }, [medicalServices, selectedSpecialty, hospital.id]);
 
+  const doctorConsultationFee = useMemo(() => {
+    const wp = selectedDoctor?.workPlaces?.find((w) => w.hospitalId === hospital.id);
+    return Number((wp as any)?.consultationFee || (selectedDoctor as any)?.consultationFee || 300000);
+  }, [selectedDoctor, hospital.id]);
+
+  // Lock service in DOCTOR mode to "Khám theo bác sĩ" so other services never appear
+  useEffect(() => {
+    if (bookingMode !== 'DOCTOR') return;
+    if (
+      selectedService?.id !== 'doctor-consultation' ||
+      selectedService?.name !== 'Khám theo bác sĩ' ||
+      Number(selectedService?.price) !== doctorConsultationFee
+    ) {
+      setSelectedService({
+        id: 'doctor-consultation',
+        hospitalId: hospital.id,
+        specialtyId: selectedSpecialty?.id,
+        name: 'Khám theo bác sĩ',
+        description: 'Khám trực tiếp cùng bác sĩ chuyên khoa đã chọn',
+        price: doctorConsultationFee,
+        duration: 30,
+        isActive: true,
+      } as any);
+    }
+  }, [bookingMode, hospital.id, selectedSpecialty?.id, doctorConsultationFee, selectedService, setSelectedService]);
+
   // Auto-select service when specialty changes or when there's only 1 service for that specialty (Only for SERVICE / GENERAL modes)
   useEffect(() => {
     if (bookingMode === 'DOCTOR') return;
@@ -563,10 +589,11 @@ export function Step1BookingInfo({
           </Card>
         )}
 
-        {/* 2B/3A. CHỌN DỊCH VỤ (HIỂN THỊ LÀ BƯỚC 2 Ở KHÁM DỊCH VỤ, BƯỚC 3 Ở KHÁM THƯỜNG / BÁC SĨ) */}
+        {/* 2B/3A. CHỌN DỊCH VỤ (CỐ ĐỊNH Ở KHÁM BÁC SĨ, CHỌN Ở KHÁM THƯỜNG) */}
         {(bookingMode === 'DOCTOR' || bookingMode === 'SERVICE' || bookingMode === 'GENERAL') && (
           <Card
             onClick={() => {
+              if (bookingMode === 'DOCTOR') return;
               if (!selectedSpecialty) {
                 toast.info('Vui lòng chọn Chuyên khoa trước!');
                 setIsSpecialtyModalOpen(true);
@@ -574,20 +601,37 @@ export function Step1BookingInfo({
                 setIsServiceModalOpen(true);
               }
             }}
-            className={`border-2 transition-all cursor-pointer rounded-3xl p-5 hover:shadow-md ${selectedService
-                ? 'bg-emerald-50/70 border-[#0c4b39]'
-                : 'bg-white border-dashed border-slate-300 hover:border-[#0c4b39]'
-              }`}
+            className={`border-2 transition-all rounded-3xl p-5 ${
+              bookingMode === 'DOCTOR'
+                ? 'cursor-default bg-emerald-50/70 border-[#0c4b39]'
+                : `cursor-pointer hover:shadow-md ${
+                    selectedService
+                      ? 'bg-emerald-50/70 border-[#0c4b39]'
+                      : 'bg-white border-dashed border-slate-300 hover:border-[#0c4b39]'
+                  }`
+            }`}
           >
             <CardContent className="p-0 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#0c4b39] bg-emerald-100/70 px-2.5 py-1 rounded-md">
                   {bookingMode === 'SERVICE' ? '2. Dịch vụ' : '3. Dịch vụ'}
                 </span>
-                {selectedService && <CheckCircle2 className="w-5 h-5 text-[#0c4b39]" />}
+                {(bookingMode === 'DOCTOR' || selectedService) && (
+                  <CheckCircle2 className="w-5 h-5 text-[#0c4b39]" />
+                )}
               </div>
 
-              {selectedService ? (
+              {bookingMode === 'DOCTOR' ? (
+                <div className="space-y-1">
+                  <h4 className="font-black text-slate-900 text-base flex items-center gap-2 truncate">
+                    <FileText className="w-5 h-5 text-[#0c4b39] shrink-0" />
+                    <span className="truncate">Khám theo bác sĩ</span>
+                  </h4>
+                  <p className="text-xs text-[#0c4b39] font-bold">
+                    Chi phí: {formatPrice(doctorConsultationFee)}
+                  </p>
+                </div>
+              ) : selectedService ? (
                 <div className="space-y-1">
                   <h4 className="font-black text-slate-900 text-base flex items-center gap-2 truncate">
                     <FileText className="w-5 h-5 text-[#0c4b39] shrink-0" />
@@ -605,14 +649,20 @@ export function Step1BookingInfo({
                 </div>
               )}
 
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="w-full text-xs font-bold rounded-xl border-slate-300 text-slate-800 hover:bg-[#0c4b39] hover:text-[#0c4b39]"
-              >
-                {selectedService ? 'Thay đổi dịch vụ' : 'Chọn dịch vụ ngay'}
-              </Button>
+              {bookingMode === 'DOCTOR' ? (
+                <div className="w-full py-1.5 text-center text-xs font-bold rounded-xl border border-emerald-200 bg-white/80 text-[#0c4b39]">
+                  Mặc định theo lịch bác sĩ
+                </div>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="w-full text-xs font-bold rounded-xl border-slate-300 text-slate-800 hover:bg-[#0c4b39] hover:text-white"
+                >
+                  {selectedService ? 'Thay đổi dịch vụ' : 'Chọn dịch vụ ngay'}
+                </Button>
+              )}
             </CardContent>
           </Card>
         )}
