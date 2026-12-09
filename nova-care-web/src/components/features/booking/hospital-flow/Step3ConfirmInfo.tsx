@@ -211,18 +211,18 @@ export function Step3ConfirmInfo({
                   </div>
                 )}
 
-                {/* Show Room for Service / General Mode */}
-                {(bookingMode === 'SERVICE' || bookingMode === 'GENERAL') && room && (
+                {/* Show Room for Service / After-Hours / General Mode */}
+                {(bookingMode === 'SERVICE' || bookingMode === 'OUT_OF_HOURS' || bookingMode === 'GENERAL') && room && (
                   <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 border border-slate-200/60">
                     <span className="font-bold text-slate-600">Phòng khám chỉ định:</span>
                     <span className="font-black text-[#0c4b39] text-sm text-right">
-                      {room.roomNumber} - {room.name} ({room.floor})
+                      {room.roomNumber} · {room.name}{room.floor ? ` (${room.floor})` : ''}
                     </span>
                   </div>
                 )}
 
-                {/* Show Service for Doctor / Service Mode */}
-                {(bookingMode === 'DOCTOR' || bookingMode === 'SERVICE') && (
+                {/* Show Service for Doctor / Service / After-Hours Mode */}
+                {(bookingMode === 'DOCTOR' || bookingMode === 'SERVICE' || bookingMode === 'OUT_OF_HOURS') && (
                   <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 border border-slate-200/60">
                     <span className="font-bold text-slate-600">Dịch vụ đăng ký:</span>
                     <span className="font-black text-slate-950 text-sm text-right">

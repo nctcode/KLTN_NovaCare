@@ -109,9 +109,16 @@ export function Step1BookingInfo({
 
   // Filter Medical Services strictly belonging to the selected Specialty
   const specialtyServices = useMemo(() => {
-    if (!selectedSpecialty) return medicalServices;
+    const baseServices =
+      bookingMode === 'OUT_OF_HOURS'
+        ? medicalServices
+        : medicalServices.filter(
+            (srv: any) => String(srv?.name || '').trim().toLowerCase() !== 'khám dịch vụ ngoài giờ'
+          );
 
-    const filtered = medicalServices.filter((srv: any) => {
+    if (!selectedSpecialty) return baseServices;
+
+    const filtered = baseServices.filter((srv: any) => {
       // 1. Direct specialtyId matching
       if (srv.specialtyId) {
         return srv.specialtyId === selectedSpecialty.id;

@@ -16,7 +16,7 @@ import { Stethoscope, Users, CheckCircle2, CreditCard, ChevronRight, FileCheck }
 import { ClinicRoom } from './RoomSelectModal';
 import { BookingType, BOOKING_TYPES_CONFIG } from '@/config/bookingTypes';
 import { MedicalRecordShareDraft } from './MedicalRecordShareConsent';
-import { AfterHoursBookingStep } from './AfterHoursBookingStep';
+import { RoomServiceBookingStep } from './RoomServiceBookingStep';
 
 interface DoctorBookingWizardProps {
   hospital: Hospital;
@@ -179,7 +179,8 @@ export function DoctorBookingWizard({
 
         {/* STEP: BOOKING INFO */}
         {((!isInpatientMode && step === 1) || (isInpatientMode && step === 2)) && (
-          bookingMode === 'OUT_OF_HOURS' ? <AfterHoursBookingStep
+          bookingMode === 'OUT_OF_HOURS' || bookingMode === 'SERVICE' ? <RoomServiceBookingStep
+            mode={bookingMode === 'OUT_OF_HOURS' ? 'AFTER_HOURS' : 'SERVICE'}
             hospital={hospital}
             selectedSpecialty={selectedSpecialty}
             setSelectedSpecialty={setSelectedSpecialty}
@@ -194,7 +195,7 @@ export function DoctorBookingWizard({
             setSelectedSlotTime={setSelectedSlotTime}
             selectedSlotId={selectedSlotId}
             setSelectedSlotId={setSelectedSlotId}
-            onNext={() => setStep(2)}
+            onNext={() => setStep(isInpatientMode ? 3 : 2)}
           /> : <Step1BookingInfo
             hospital={hospital}
             bookingMode={bookingMode}
