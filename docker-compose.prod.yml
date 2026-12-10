@@ -99,6 +99,29 @@ services:
     networks:
       - novacare_prod_network
 
+  ppg-visualizer:
+    build:
+      context: ./SSRC/ppg_dataset
+      dockerfile: Dockerfile
+    container_name: novacare_ppg_visualizer
+    restart: always
+    environment:
+      HOST: 0.0.0.0
+      PORT: 5050
+      OPEN_BROWSER: '0'
+    ports:
+      - '127.0.0.1:5050:5050'
+    volumes:
+      - ./SSRC/ppg_dataset/uploads:/app/uploads
+    healthcheck:
+      test: ['CMD-SHELL', 'python -c "import urllib.request; urllib.request.urlopen(\"http://127.0.0.1:5050/\", timeout=5)"']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - novacare_prod_network
+
 volumes:
   prod_postgres_data:
   prod_redis_data:

@@ -36,3 +36,16 @@ nova-care-web/test-results/
 /downloads/
 /release-apks/
 
+# Minimal production bundle for the PPG visualizer; keep research datasets/videos ignored
+!SSRC/
+SSRC/*
+!SSRC/ppg_dataset/
+SSRC/ppg_dataset/*
+!SSRC/ppg_dataset/Dockerfile
+!SSRC/ppg_dataset/.dockerignore
+!SSRC/ppg_dataset/ppg_visualizer_app.py
+!SSRC/ppg_dataset/ket_qua_thuc_nghiem_thuc_te.csv
+!SSRC/ppg_dataset/uploads/
+SSRC/ppg_dataset/uploads/*
+!SSRC/ppg_dataset/uploads/.gitkeep
+

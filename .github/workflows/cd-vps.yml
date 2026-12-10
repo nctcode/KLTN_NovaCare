@@ -3,14 +3,17 @@ name: CD - Deploy VPS
 on:
   push:
     branches: [develop]
-    paths-ignore:
-      - 'docs/**'
-      - 'SSRC/**'
-      - 'mobile/**'
-      - '**/*.md'
-      - '**/*.docx'
-      - '**/*.pdf'
-      - '**/*.pptx'
+    paths:
+      - '.github/workflows/cd-vps.yml'
+      - 'docker-compose.prod.yml'
+      - 'deploy/**'
+      - 'nova-care-backend/**'
+      - 'nova-care-web/**'
+      - 'mock-his/**'
+      - 'SSRC/ppg_dataset/Dockerfile'
+      - 'SSRC/ppg_dataset/.dockerignore'
+      - 'SSRC/ppg_dataset/ppg_visualizer_app.py'
+      - 'SSRC/ppg_dataset/ket_qua_thuc_nghiem_thuc_te.csv'
   workflow_dispatch:
     inputs:
       run_migrations:
@@ -129,10 +132,11 @@ jobs:
               docker compose -f docker-compose.prod.yml exec -T api npx prisma migrate deploy
             fi
 
-            echo ">>> Waiting for API, Web, and Mock-HIS healthchecks..."
+            echo ">>> Waiting for API, Web, Mock-HIS, and PPG healthchecks..."
             api_ok=false
             web_ok=false
             his_ok=false
+            ppg_ok=false
             for i in $(seq 1 15); do
               if curl -fsS http://127.0.0.1:3000/api/v1/search/popular > /dev/null 2>&1; then
                 api_ok=true
@@ -143,17 +147,20 @@ jobs:
               if curl -fsS -I http://127.0.0.1:4000/tra-cuu-ho-so > /dev/null 2>&1; then
                 his_ok=true
               fi
-              if [ "$api_ok" = "true" ] && [ "$web_ok" = "true" ] && [ "$his_ok" = "true" ]; then
+              if curl -fsS http://127.0.0.1:5050/ > /dev/null 2>&1; then
+                ppg_ok=true
+              fi
+              if [ "$api_ok" = "true" ] && [ "$web_ok" = "true" ] && [ "$his_ok" = "true" ] && [ "$ppg_ok" = "true" ]; then
                 echo ">>> Healthcheck passed on attempt ${i}/15!"
                 break
               fi
-              echo "Waiting for services... (${i}/15: api=${api_ok}, web=${web_ok}, mock-his=${his_ok})"
+              echo "Waiting for services... (${i}/15: api=${api_ok}, web=${web_ok}, mock-his=${his_ok}, ppg=${ppg_ok})"
               sleep 3
             done
 
-            if [ "$api_ok" != "true" ] || [ "$web_ok" != "true" ] || [ "$his_ok" != "true" ]; then
-              echo "ERROR: Healthcheck failed (api=${api_ok}, web=${web_ok}, mock-his=${his_ok}). Recent logs:"
-              docker compose -f docker-compose.prod.yml logs --tail=50 api web mock-his
+            if [ "$api_ok" != "true" ] || [ "$web_ok" != "true" ] || [ "$his_ok" != "true" ] || [ "$ppg_ok" != "true" ]; then
+              echo "ERROR: Healthcheck failed (api=${api_ok}, web=${web_ok}, mock-his=${his_ok}, ppg=${ppg_ok}). Recent logs:"
+              docker compose -f docker-compose.prod.yml logs --tail=50 api web mock-his ppg-visualizer
               exit 1
             fi
 
